@@ -5,7 +5,7 @@
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   let W = 0, H = 0, cells = [], bacteria = [], particles = [], colors = {};
-  let baseBacteria = 5, seeded = false, spawnTimer = 240;
+  let baseBacteria = 5, seeded = false, spawnTimer = 240, neutrophils = [];
   let mouse = { x: -9999, y: -9999 };
   let visible = true;
 
@@ -36,7 +36,7 @@
   // Bacteria in the textbook shapes: plump rods with short flagella, rods covered in fine
   // hairs (pili), round cocci in pairs and short chains, and corkscrew spirilla.
   const kinds = ["rod", "pair", "pili", "chain", "rod", "spiral"];
-  const cycleLength = () => 1500 + Math.random() * 1500; // frames from birth to division, about 25 to 50 s
+  const cycleLength = () => 900 + Math.random() * 900; // frames from birth to division, about 15 to 30 s
   function makeBacterium(i) {
     const kind = kinds[i % kinds.length];
     const coccus = kind === "pair" || kind === "chain";
@@ -129,6 +129,13 @@
     // Seed the slide once; after that the population is up to division, the cursor and the neutrophils.
     if (!seeded) for (let i = 0; i < baseBacteria; i++) bacteria.push(makeBacterium(i));
     seeded = true;
+    const whites = Math.max(2, Math.round((W * H) / 200000));
+    while (neutrophils.length < whites) neutrophils.push(makeNeutrophil());
+    neutrophils.length = whites;
+    for (const n of neutrophils) {
+      n.x = Math.min(W - n.r, Math.max(n.r, n.x));
+      n.y = Math.min(H - n.r, Math.max(n.r, n.y));
+    }
     draw(0);
   }
 
@@ -168,6 +175,7 @@
         ctx.fill();
       }
     }
+    for (const n of neutrophils) drawNeutrophil(n);
     for (const b of bacteria) drawBacterium(b);
     drawParticles();
     ctx.globalAlpha = 1;
@@ -369,6 +377,222 @@
     ctx.restore();
   }
 
+  const wrapAngle = a => Math.atan2(Math.sin(a), Math.cos(a));
+  const smooth = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+  const sigmoid = x => 1 / (1 + Math.exp(-x));
+
+  // Neutrophils: the white blood cells that reach an infection first and eat bacteria.
+  function makeNeutrophil() {
+    const r = 20 + Math.random() * 4;
+    return {
+      x: r + Math.random() * Math.max(1, W - 2 * r),
+      y: r + Math.random() * Math.max(1, H - 2 * r),
+      r,
+      heading: Math.random() * Math.PI * 2,
+      pol: 0.3, // polarisation: 0 is round and resting, 1 is stretched out and crawling
+      step: Math.random() * Math.PI * 2, // the cycle of reaching forward and pulling the body up
+      seed: Math.random() * Math.PI * 2,
+      lobes: 3 + Math.floor(Math.random() * 2),
+      granules: Array.from({ length: 36 }, () => [Math.random() * Math.PI * 2, Math.sqrt(Math.random()) * 0.78]),
+      target: null, look: 0, meal: null, rest: 0
+    };
+  }
+
+  // Neutrophils follow the peptides that bacteria shed (chemotaxis). They crawl by pushing out
+  // a ruffled leading edge and pulling the trailing uropod up behind it, then swallow what they
+  // reach (phagocytosis) and digest it.
+  function updateNeutrophils() {
+    for (const n of neutrophils) {
+      n.step += 0.045;
+      if (n.meal) digest(n);
+      const busy = n.meal && n.meal.stage < 2; // holds still while swallowing
+      if (!n.meal && --n.rest <= 0) {
+        if (n.target && !bacteria.includes(n.target)) { n.target = null; n.look = 0; }
+        if (--n.look <= 0) {
+          n.look = 20;
+          let best = 320;
+          n.target = null;
+          for (const b of bacteria) {
+            if (b.x < 0 || b.x > W || b.y < 0 || b.y > H) continue;
+            const d = Math.hypot(b.x - n.x, b.y - n.y);
+            if (d < best) { best = d; n.target = b; }
+          }
+        }
+      } else {
+        n.target = null;
+      }
+      let turn = (Math.random() - 0.5) * 0.08; // wander
+      if (n.target) turn = wrapAngle(Math.atan2(n.target.y - n.y, n.target.x - n.x) - n.heading);
+      else if (n.x < n.r * 2 || n.x > W - n.r * 2 || n.y < n.r * 2 || n.y > H - n.r * 2) {
+        turn = wrapAngle(Math.atan2(H / 2 - n.y, W / 2 - n.x) - n.heading);
+      }
+      if (!busy) n.heading += Math.max(-0.03, Math.min(0.03, turn));
+      n.pol += ((n.target ? 1 : busy ? 0.2 : 0.35) - n.pol) * 0.02;
+      // The body surges forward while the leading edge settles, and pauses while it reaches out.
+      const speed = busy ? 0 : 0.5 * n.pol * (0.35 + Math.max(0, -Math.cos(n.step)));
+      n.x = Math.min(W - n.r, Math.max(n.r, n.x + Math.cos(n.heading) * speed));
+      n.y = Math.min(H - n.r, Math.max(n.r, n.y + Math.sin(n.heading) * speed));
+      if (n.target) {
+        const b = n.target;
+        if (Math.hypot(b.x - n.x, b.y - n.y) < n.r * (1 + 0.25 * n.pol) + 3) engulf(n, b);
+      }
+    }
+    // Neutrophils crawl around each other rather than overlapping.
+    for (let i = 0; i < neutrophils.length; i++) {
+      for (let j = i + 1; j < neutrophils.length; j++) {
+        const a = neutrophils[i], c = neutrophils[j];
+        const dx = c.x - a.x, dy = c.y - a.y, d = Math.hypot(dx, dy) || 1, gap = (a.r + c.r - d) / 2;
+        if (gap > 0) { a.x -= dx / d * gap; a.y -= dy / d * gap; c.x += dx / d * gap; c.y += dy / d * gap; }
+      }
+    }
+  }
+
+  function engulf(n, b) {
+    bacteria.splice(bacteria.indexOf(b), 1);
+    n.target = null;
+    const a = wrapAngle(Math.atan2(b.y - n.y, b.x - n.x) - n.heading);
+    const thick = b.kind === "pair" || b.kind === "chain" ? b.radius : b.kind === "spiral" ? 4 : b.width / 2;
+    const d = Math.max(Math.hypot(b.y - n.y, b.x - n.x), n.r * 0.9 + thick);
+    // From now on the bacterium is drawn in the neutrophil's own frame, so it moves with the cell.
+    b.x = Math.cos(a) * d; b.y = Math.sin(a) * d; b.angle -= n.heading;
+    n.meal = {
+      b, stage: 0, t: 0, a, d, d0: d, thick, half: b.len / 2, depth: b.depth,
+      fit: Math.min(1, (n.r * 0.45) / (b.len / 2)) // shrink long chains so they fit inside
+    };
+  }
+
+  function digest(n) {
+    const m = n.meal, b = m.b;
+    m.t++;
+    if (m.stage === 0) {
+      // The phagocytic cup: pseudopods reach around both sides of the bacterium, which is
+      // turned to lie flat against the cell, and close over it.
+      const lie = wrapAngle(m.a + Math.PI / 2 - b.angle);
+      b.angle += (lie - Math.PI * Math.round(lie / Math.PI)) * 0.06;
+      b.wave += 0.25; // still beating its flagella
+      if (m.t >= 70) { m.stage = 1; m.t = 0; }
+    } else if (m.stage === 1) {
+      // The sealed cup pinches off as a phagosome and is drawn into the cell.
+      const p = smooth(m.t / 90);
+      m.d = m.d0 + (n.r * 0.3 - m.d0) * p;
+      b.x = Math.cos(m.a) * m.d; b.y = Math.sin(m.a) * m.d;
+      b.scale = 1 + (m.fit - 1) * p;
+      b.wave += 0.25 * (1 - p);
+      if (m.t >= 90) { m.stage = 2; m.t = 0; }
+    } else {
+      // Granules fuse with the phagosome and pour in enzymes; the bacterium breaks down.
+      const p = m.t / 300;
+      b.scale = m.fit * (1 - 0.6 * p);
+      b.depth = m.depth * (1 - smooth(p));
+      if (m.t >= 300) { n.meal = null; n.rest = 150; }
+    }
+  }
+
+  // Distance from the centre to the cell's edge at angle a, in the cell's own frame (+x is forward).
+  function neutrophilEdge(n, a) {
+    const c = Math.cos(a), front = Math.max(0, c), back = Math.max(0, -c);
+    const reach = 0.5 + 0.5 * Math.sin(n.step);
+    let rr = n.r * (1
+      + n.pol * (0.1 + 0.18 * reach) * front * front              // lamellipodium pushed out in front
+      + n.pol * 0.06 * Math.sin(a * 9 + n.step * 1.7) * front ** 3 // ruffles along it
+      - n.pol * 0.12 * Math.sin(a) ** 2                            // narrower while crawling
+      + n.pol * 0.3 * back ** 16                                   // the uropod, a knob trailing behind
+      + 0.04 * Math.sin(a * 3 + n.step * 0.3 + n.seed));           // slow wobble
+    const m = n.meal;
+    if (m && m.stage < 2) {
+      // The arms of the cup start at the bacterium's ends and close toward its middle.
+      const p = m.stage === 0 ? smooth(m.t / 70) : 1;
+      const width = Math.atan2(m.half * m.b.scale + 4, m.d);
+      const da = Math.abs(wrapAngle(a - m.a));
+      const g = sigmoid((width - da) / (width * 0.15)) * sigmoid((da - width * (0.7 - p)) / (width * 0.12));
+      const out = m.d + m.thick * m.b.scale + 3;
+      if (out > rr) rr += (out - rr) * g * Math.min(1, p * 2 + 0.3);
+    }
+    return rr;
+  }
+
+  function drawNeutrophil(n) {
+    const m = n.meal;
+    ctx.save();
+    ctx.translate(n.x, n.y);
+    ctx.rotate(n.heading);
+    ctx.beginPath();
+    for (let i = 0; i < 64; i++) {
+      const a = (i / 64) * Math.PI * 2, rr = neutrophilEdge(n, a);
+      ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+    }
+    ctx.closePath();
+    // Pale cytoplasm, the "white" of a white blood cell, with a faint lilac stain.
+    ctx.globalAlpha = 0.85;
+    ctx.fillStyle = colors.slide;
+    ctx.fill();
+    ctx.globalAlpha = 0.25;
+    ctx.fillStyle = colors.nucleus;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = colors.membrane;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    // Fine granules packed with enzymes, crowded back from the leading edge. While a meal
+    // digests, a few of them stream to the phagosome and fuse with it.
+    ctx.fillStyle = colors.membrane;
+    n.granules.forEach(([ga, gd], i) => {
+      let x = Math.cos(ga) * gd * n.r - n.pol * 0.12 * n.r + 0.5 * Math.sin(n.step * 0.7 + i);
+      let y = Math.sin(ga) * gd * n.r + 0.5 * Math.cos(n.step * 0.6 + i * 1.3);
+      ctx.globalAlpha = 0.9;
+      if (m && m.stage === 2 && i < 8) {
+        const q = smooth(m.t / 120), t = i * Math.PI / 4;
+        x += (m.b.x + Math.cos(t) * (m.half * m.b.scale + 2) - x) * q;
+        y += (m.b.y + Math.sin(t) * (m.thick * m.b.scale + 2) - y) * q;
+        ctx.globalAlpha = 0.9 * (1 - smooth((m.t - 120) / 80));
+      }
+      ctx.beginPath();
+      ctx.arc(x, y, 1, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    // The nucleus: three or four lobes joined by thin strands of chromatin, curled in a C
+    // toward the back of the cell. This segmented shape is how neutrophils are recognised.
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = ctx.strokeStyle = colors.nucleus;
+    const lobes = [];
+    for (let i = 0; i < n.lobes; i++) {
+      const ang = Math.PI + (i - (n.lobes - 1) / 2) * 0.95 + 0.08 * Math.sin(n.step * 0.2 + i + n.seed);
+      lobes.push([0.05 * n.r + Math.cos(ang) * 0.38 * n.r, Math.sin(ang) * 0.38 * n.r, ang]);
+    }
+    ctx.beginPath();
+    for (const [x, y, ang] of lobes) {
+      ctx.moveTo(x + Math.cos(ang + Math.PI / 2) * n.r * 0.15, y + Math.sin(ang + Math.PI / 2) * n.r * 0.15);
+      ctx.ellipse(x, y, n.r * 0.15, n.r * 0.12, ang + Math.PI / 2, 0, Math.PI * 2);
+    }
+    ctx.fill();
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    for (let i = 1; i < lobes.length; i++) {
+      // Each strand only spans the gap, so it doesn't darken the lobes it joins.
+      const [x1, y1] = lobes[i - 1], [x2, y2] = lobes[i];
+      const len = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / len, uy = (y2 - y1) / len, e = n.r * 0.13;
+      ctx.moveTo(x1 + ux * e, y1 + uy * e);
+      ctx.lineTo(x2 - ux * e, y2 - uy * e);
+    }
+    ctx.stroke();
+    if (m) {
+      if (m.stage > 0) {
+        // The phagosome: a tight membrane bubble around the swallowed bacterium, flagella and all.
+        ctx.globalAlpha = m.stage === 1 ? smooth(m.t / 40) : 1 - smooth((m.t - 220) / 80);
+        ctx.beginPath();
+        ctx.ellipse(m.b.x, m.b.y, m.half * m.b.scale + 2.5, m.thick * m.b.scale + 2.5, m.b.angle, 0, Math.PI * 2);
+        ctx.fillStyle = colors.slide;
+        ctx.fill();
+        ctx.lineWidth = 0.8;
+        ctx.strokeStyle = colors.membrane;
+        ctx.stroke();
+        if (m.stage === 2 || m.t > 30) ctx.clip();
+      }
+      drawBacterium(m.b);
+    }
+    ctx.restore();
+  }
+
   function update() {
     const maxV = 0.22;
     for (const c of cells) {
@@ -435,7 +659,7 @@
   }
 
   function loop(t) {
-    if (visible) { update(); updateBacteria(); updateParticles(); draw(t); }
+    if (visible) { update(); updateBacteria(); updateNeutrophils(); updateParticles(); draw(t); }
     requestAnimationFrame(loop);
   }
 
