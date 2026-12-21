@@ -3,112 +3,246 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Your Name</title>
-  <meta name="description" content="Ema Asaoka ">
+  <title>Ema Asaoka — Biomedical Engineering</title>
+  <meta name="description" content="Ema Asaoka, biomedical engineering student and varsity swimmer at the University of Waterloo. Projects in biosignal processing, medical imaging and simulation.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Bungee&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/swim.css">
+  <script defer src="js/script.js"></script>
+  <script defer src="js/swim.js"></script>
+  <link rel="stylesheet" href="css/race.css">
+  <script defer src="js/race.js"></script>
 </head>
-<body>
-
-  <header class="hero" aria-label="Introduction">
-    <canvas id="cells" aria-hidden="true"></canvas>
-
-    <div class="wrap topbar">
-      <span class="initials">EA</span>
-      <nav aria-label="Main">
-        <a href="#work">Work</a>
-        <a href="#about">About</a>
-        <a href="#contact">Contact</a>
-      </nav>
-    </div>
-
-    <div class="wrap intro">
-      <h1><span></span><span></span><br>Ema Asaoka<span></span></h1>
-      <p><span>I build software where biology meets computation: physiological signal processing, medical image analysis, and simulations of living systems.</span></p>
-      <div class="slide-info">
-        <span>Live view, hemocytometer chamber. Move your cursor to nudge the cells.</span>
-        <div class="scalebar" aria-hidden="true"><i></i>50 µm</div>
-      </div>
-    </div>
+<body id="top">
+  <header>
+    <nav class="wrap" aria-label="Main">
+      <a class="mark" href="#top" aria-label="Ema Asaoka home">EA<span>.</span></a>
+      <a href="#work">Projects</a>
+      <a href="#about">About</a>
+      <a href="#contact">Contact</a>
+    </nav>
   </header>
-
   <main>
-    <section id="work" class="wrap">
-      <h2>Things I've built</h2>
-      <ul class="work">
-        <li>
-          <div>
-            <h3>Real-time ECG beat detector</h3>
-            <p>A C++ implementation of the Pan–Tompkins QRS detection algorithm, tested against the MIT-BIH Arrhythmia Database. <strong>Replace with your result, e.g. sensitivity and latency per beat.</strong></p>
-            <svg class="trace" viewBox="0 0 520 44" preserveAspectRatio="none" aria-hidden="true">
-              <path d="M0 30 H60 l6 -4 l6 4 H92 l4 4 l6 -30 l6 36 l5 -6 H150 l10 -7 l10 7 H230 l6 -4 l6 4 H262 l4 4 l6 -30 l6 36 l5 -6 H320 l10 -7 l10 7 H400 l6 -4 l6 4 H432 l4 4 l6 -30 l6 36 l5 -6 H490 l10 -7 l10 7 H520"/>
-            </svg>
-          </div>
-          <div class="meta">
-            <div class="stack">C++17, Eigen, CMake</div>
-            <a href="https://github.com/yourusername/ecg-detector">Source</a>
-          </div>
-        </li>
-        <li>
-          <div>
-            <h3>Automated cell counter</h3>
-            <p>Counts and measures cells in microscopy images using thresholding and watershed segmentation. Say how its counts compared with counting by hand.</p>
-          </div>
-          <div class="meta">
-            <div class="stack">C++, OpenCV</div>
-            <a href="https://github.com/yourusername/cell-counter">Source</a>
-          </div>
-        </li>
-        <li>
-          <div>
-            <h3>Tumor growth simulation</h3>
-            <p>An agent-based model of cells dividing, competing for oxygen, and dying, with a simple renderer to watch it happen. Mention what parameters you explored.</p>
-          </div>
-          <div class="meta">
-            <div class="stack">C++20, OpenMP, SFML</div>
-            <a href="https://github.com/yourusername/tumor-sim">Source</a>
-            <a href="#">Watch a run</a>
-          </div>
-        </li>
-      </ul>
-    </section>
-
-    <section id="about" class="wrap">
-      <h2>About</h2>
-      <div class="about">
-        <div>
-          <p>I'm a biomedical engineering student (or developer) in Your City, writing C++ for problems that matter to patients.</p>
-          <p>Replace this with something only you would say: the lab you work in, the course that got you hooked, or the device or disease you'd most like to work on.</p>
+    <section class="intro" aria-label="Introduction">
+      <div class="field" aria-hidden="true">
+        <canvas id="cells"></canvas>
+      </div>
+      <div class="wrap">
+        <h1>Ema Asaoka<span>.</span></h1>
+        <p>I’m a biomedical engineering student at the <strong>University of Waterloo</strong>. I build software for biosignal processing, medical imaging, and biological simulation.</p>
+        <div class="links">
+          <a class="button" href="mailto:easaoka@uwaterloo.ca">Get in touch <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16 16 4M4 4h12v12"/></svg></a>
+          <a href="https://github.com/easaoka"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .8a11.5 11.5 0 0 0-3.64 22.41c.57.1.78-.25.78-.55v-2.14c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.69 1.25 3.35.95.1-.74.4-1.25.73-1.54-2.55-.29-5.23-1.28-5.23-5.69 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.17 1.18a11.03 11.03 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.58.23 2.75.11 3.04.74.8 1.19 1.83 1.19 3.08 0 4.42-2.69 5.39-5.25 5.68.42.36.78 1.06.78 2.14v3.15c0 .3.21.65.79.55A11.5 11.5 0 0 0 12 .8Z"/></svg>GitHub</a>
+          <a href="https://ca.linkedin.com/in/emaasaoka"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M3 1h18a2 2 0 0 1 2 2v18a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2ZM4.3 9.4v10.3h3.3V9.4ZM6 4a1.9 1.9 0 1 0 0 3.8A1.9 1.9 0 1 0 6 4Zm4 5.4v10.3h3.2v-5.2c0-3.1 3.8-3.4 3.8 0v5.2h3.2v-6.2c0-5.4-5.2-5.1-7-2.8V9.4Z"/></svg>LinkedIn</a>
         </div>
-        <dl>
-          <dt>Usually writing</dt>
-          <dd>C++17/20, a bit of C for microcontrollers, Python or MATLAB for analysis</dd>
-          <dt>Usually using</dt>
-          <dd>OpenCV, Eigen, ITK, Git, CMake, GDB</dd>
-          <dt>Interested in</dt>
-          <dd>Biosignal processing, medical imaging, computational biology</dd>
-        </dl>
+        <div class="scale" aria-hidden="true">50 μm</div>
       </div>
     </section>
 
-    <section id="contact" class="wrap contact">
-      <h2>Say hello</h2>
-      <p>Open to research positions, internships, and conversations about anything on this page.</p>
-      <a class="email" href="mailto:you@example.com">you@example.com</a>
-      <div class="elsewhere">
-        <a href="https://github.com/yourusername">GitHub</a>
-        <a href="https://linkedin.com/in/yourusername">LinkedIn</a>
-        <a href="resume.pdf">CV (PDF)</a>
+    <section id="work" class="wrap">
+      <h2>Selected projects</h2>
+      <div class="projects">
+        <article>
+          <svg viewBox="0 0 360 188" class="figure flow" aria-hidden="true">
+            <!-- Side view: water bends around the paddle, and the flow through its opening spins a turbine that sends pulses. -->
+            <g fill="none" stroke="#e8a37d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M0 24C80 24 110 12 152 12S230 24 360 24"/>
+              <path d="M0 60C70 60 110 26 152 26S240 60 360 60"/>
+              <path d="M0 128C70 128 110 162 152 162S240 128 360 128"/>
+              <path d="M0 164C80 164 110 176 152 176S230 164 360 164"/>
+              <path d="M26 20l6 4-6 4M26 56l6 4-6 4M26 90l6 4-6 4M26 124l6 4-6 4M26 160l6 4-6 4"/>
+            </g>
+            <path d="M0 94H184v-18h10v18h14v-18h10v18h14v-18h10v18h14v-18h10v18h14v-18h10v18h14v-18h10v18h14v-18h10v18h14H360" fill="none" stroke="#c4552d" stroke-width="2.2" stroke-linejoin="round"/>
+            <path d="M146 40a6 6 0 0 1 12 0V84H146ZM146 104H158V148a6 6 0 0 1-12 0Z" fill="#6d3f5a"/>
+            <g transform="translate(152 94)" fill="#c4552d" stroke="#fdeee2" stroke-width="1.5">
+              <path d="M0 0C4-3 4-9 0-11C-4-9-4-3 0 0Z"/>
+              <path d="M0 0C4-3 4-9 0-11C-4-9-4-3 0 0Z" transform="rotate(120)"/>
+              <path d="M0 0C4-3 4-9 0-11C-4-9-4-3 0 0Z" transform="rotate(240)"/>
+              <circle r="3" fill="#6d3f5a"/>
+            </g>
+          </svg>
+          <h3>Smart hydrodynamic swim paddle</h3>
+          <p>An instrumented hand paddle designed to estimate the hydrodynamic force of each swimming stroke. A miniature turbine flow sensor in an interchangeable opening converts the water passing through the plate into a pulse signal, and an orifice-flow model relates that flow to the pressure difference and normal force across the paddle. A Seeed XIAO nRF52840 Sense records stroke motion with its six-axis IMU and transfers data over Bluetooth Low Energy. Currently in development, with tank calibration against a reference load cell planned.</p>
+          <small>C++ · nRF52840 · Python</small>
+        </article>
+        <article>
+          <svg viewBox="0 0 360 188" class="figure grip" aria-hidden="true">
+            <!-- A racquet with a swappable grip sleeve held by a strap: the dashed outline and arrows show a thicker sleeve. -->
+            <defs>
+              <clipPath id="racquet-head"><ellipse cx="330" cy="94" rx="73" ry="59"/></clipPath>
+              <clipPath id="sleeve"><rect x="56" y="74" width="112" height="40" rx="12"/></clipPath>
+            </defs>
+            <g clip-path="url(#racquet-head)" stroke="#b9a7de" stroke-width="1.5">
+              <path d="M262 0V188M274 0V188M286 0V188M298 0V188M310 0V188M322 0V188M334 0V188M346 0V188M358 0V188"/>
+              <path d="M250 40H360M250 52H360M250 64H360M250 76H360M250 88H360M250 100H360M250 112H360M250 124H360M250 136H360M250 148H360"/>
+            </g>
+            <g fill="none" stroke="#6b4fa0" stroke-linecap="round">
+              <ellipse cx="330" cy="94" rx="76" ry="62" stroke-width="6"/>
+              <path d="M196 86 262 67M196 102 262 121" stroke-width="5"/>
+            </g>
+            <rect x="24" y="82" width="176" height="24" rx="6" fill="#5a3f8c"/>
+            <rect x="16" y="77" width="14" height="34" rx="5" fill="#3f2a66"/>
+            <rect x="56" y="74" width="112" height="40" rx="12" fill="#a48ad6"/>
+            <path clip-path="url(#sleeve)" d="M50 120 76 68M68 120 94 68M86 120 112 68M104 120 130 68M122 120 148 68M140 120 166 68M158 120 184 68" stroke="#8a6fc2" stroke-width="3"/>
+            <rect x="140" y="71" width="12" height="46" rx="3" fill="#4b3478"/>
+            <rect x="138.5" y="88" width="15" height="12" rx="2" fill="none" stroke="#ece4f7" stroke-width="2"/>
+            <g fill="none" stroke="#6b4fa0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="50" y="66" width="124" height="56" rx="17" stroke-dasharray="5 5"/>
+              <path d="M112 60V46m-5 5 5-5 5 5M112 128v14m-5-5 5 5 5-5"/>
+            </g>
+            <circle cx="214" cy="152" r="15" fill="#d5e66b"/>
+            <path d="M203 141a15 15 0 0 1 0 22M225 141a15 15 0 0 0 0 22" fill="none" stroke="#fff" stroke-width="2"/>
+          </svg>
+          <h3>Adaptive tennis handle for juvenile arthritis</h3>
+          <p>An adjustable tennis racquet handle for children with juvenile idiopathic arthritis (JIA). Swappable sleeves and a strap adjust grip thickness and padding to a child’s changing daily needs and growth. Developed by a five-person team in BME 161 with input from a SickKids stakeholder, using problem framing, product archaeology, hierarchical task analysis, link analysis and heuristic evaluation. A low-fidelity cardboard prototype showed that a longer handle improves stability, and design observations were recorded against usability principles such as mapping and intuitiveness. Documented through a project initiation request and Design History File, with SolidWorks CAD and higher-fidelity prototyping next term.</p>
+          <small>Human factors · Low-fidelity prototyping · Design History File</small>
+        </article>
+        <article>
+          <svg viewBox="0 0 360 188" class="figure garden" aria-hidden="true">
+            <!-- Plan view: four planted beds around a central circle, divided by paths that face the four directions. -->
+            <defs>
+              <pattern id="plants" width="16" height="16" patternUnits="userSpaceOnUse">
+                <circle cx="4" cy="4" r="3.6" fill="#5d8c4c"/><circle cx="12" cy="12" r="3.6" fill="#86b06a"/>
+              </pattern>
+            </defs>
+            <g fill="#efe3c8">
+              <circle cx="180" cy="94" r="84"/>
+              <rect y="89" width="360" height="10"/>
+            </g>
+            <circle cx="180" cy="94" r="74" fill="#a7774e"/>
+            <circle cx="180" cy="94" r="74" fill="url(#plants)"/>
+            <g fill="#efe3c8">
+              <rect x="175" y="20" width="10" height="148"/>
+              <rect x="106" y="89" width="148" height="10"/>
+              <circle cx="180" cy="94" r="16"/>
+            </g>
+            <circle cx="180" cy="94" r="7" fill="#8b8579"/>
+          </svg>
+          <h3>Medicine Wheel garden</h3>
+          <p>A permanent outdoor learning space at Prince of Wales Secondary School, designed according to the Indigenous principles of the Medicine Wheel. The garden was developed in consultation with Indigenous speakers and herbalists to represent their teachings accurately and respectfully, and interpretive signs label each bed and convey stories and practices such as Three Sisters planting. The project supports truth and reconciliation education and was one of three in Canada awarded a $1,500 Imagine a Canada grant, presented at the program’s conference in Winnipeg in May 2025.</p>
+          <small>Canva · Digital illustration · Imagine a Canada grant</small>
+        </article>
+        <article>
+          <svg viewBox="0 0 360 188" class="figure pcb" aria-hidden="true">
+            <!-- A small circuit board with a soldering iron finishing a through-hole joint. -->
+            <rect x="28" y="22" width="236" height="144" rx="10" fill="#2f4f86"/>
+            <g fill="none" stroke="#e2b65c" stroke-width="3" stroke-linejoin="round">
+              <path d="M102 72H70L56 86V146M102 84H84L76 92V146M102 96H96V146M116 114V146M128 114V124L136 132V146M140 114V120L156 136V146"/>
+              <path d="M162 72H196M226 72H248M162 96H182L196 110H200M226 110H248V130M162 84H226L240 98"/>
+            </g>
+            <g fill="#f0c96e">
+              <rect x="102" y="69" width="6" height="6"/><rect x="102" y="81" width="6" height="6"/><rect x="102" y="93" width="6" height="6"/>
+              <rect x="156" y="69" width="6" height="6"/><rect x="156" y="81" width="6" height="6"/><rect x="156" y="93" width="6" height="6"/>
+              <rect x="113" y="108" width="6" height="6"/><rect x="125" y="108" width="6" height="6"/><rect x="137" y="108" width="6" height="6"/>
+              <rect x="196" y="67" width="8" height="10"/><rect x="218" y="67" width="8" height="10"/>
+              <rect x="200" y="105" width="8" height="10"/><rect x="218" y="105" width="8" height="10"/>
+              <circle cx="56" cy="146" r="5"/><circle cx="76" cy="146" r="5"/><circle cx="96" cy="146" r="5"/>
+              <circle cx="116" cy="146" r="5"/><circle cx="136" cy="146" r="5"/><circle cx="156" cy="146" r="5"/>
+              <circle cx="248" cy="72" r="3.5"/><circle cx="248" cy="130" r="3.5"/>
+              <circle cx="42" cy="36" r="6"/><circle cx="250" cy="36" r="6"/><circle cx="42" cy="152" r="6"/><circle cx="250" cy="152" r="6"/>
+            </g>
+            <g fill="#1d2f52">
+              <circle cx="56" cy="146" r="2"/><circle cx="76" cy="146" r="2"/><circle cx="96" cy="146" r="2"/>
+              <circle cx="116" cy="146" r="2"/><circle cx="136" cy="146" r="2"/><circle cx="156" cy="146" r="2"/>
+              <circle cx="248" cy="72" r="1.4"/><circle cx="248" cy="130" r="1.4"/>
+            </g>
+            <g fill="#e5edf8">
+              <circle cx="42" cy="36" r="3.2"/><circle cx="250" cy="36" r="3.2"/><circle cx="42" cy="152" r="3.2"/><circle cx="250" cy="152" r="3.2"/>
+            </g>
+            <rect x="108" y="60" width="48" height="48" rx="3" fill="#1f2433"/>
+            <circle cx="115" cy="67" r="2" fill="#4b5163"/>
+            <rect x="203" y="68" width="16" height="8" fill="#1f2433"/>
+            <circle cx="213" cy="110" r="13" fill="#ff7aa2" opacity=".25"/>
+            <rect x="206" y="106" width="14" height="8" fill="#ff7aa2"/>
+            <g fill="none" stroke="#e9eef8" stroke-width="1.2">
+              <rect x="46" y="136" width="120" height="20" rx="2"/>
+            </g>
+            <g fill="#e9eef8" font-family="'Space Mono', monospace" font-size="9">
+              <text x="124" y="54">U1</text><text x="203" y="61">R1</text><text x="203" y="130">D1</text><text x="46" y="131">J1</text>
+            </g>
+            <g fill="none" stroke-linecap="round">
+              <path d="M236 92c-5-6 3-10-1-16s4-10 0-16" stroke="#fff" stroke-width="1.5" opacity=".8"/>
+              <path d="M286 54 372-32" stroke="#3b3a4a" stroke-width="16"/>
+              <path d="M262 78 286 54" stroke="#8f96a3" stroke-width="7"/>
+              <path d="M243 97 262 78" stroke="#c4c8d0" stroke-width="4"/>
+            </g>
+            <circle cx="240" cy="100" r="6" fill="#d6dae2"/>
+            <circle cx="238" cy="98" r="1.8" fill="#fff"/>
+          </svg>
+          <h3>Biotron EXO exoskeleton team</h3>
+          <p>Biotron, the University of Waterloo Biomechatronics Design Team, designs and builds biomechanical devices that address biomedical problems. Its EXO project is developing a lower-limb exoskeleton for the Applied Collegiate Exoskeleton (ACE) competition, which evaluates assistive suits designed for first responders. Electrical subteam work includes a printed circuit board designed in Altium Designer, from schematic to board layout, as the subteam’s onboarding project, along with training in hand soldering.</p>
+          <small>Altium Designer · PCB design · Soldering</small>
+        </article>
+      </div>
+    </section>
+
+    <section id="about" class="wrap split">
+      <h2>About me</h2>
+      <div>
+        <p>I’m interested in how engineers turn a noisy signal or a crowded image into a measurement someone can use. I work mainly in C++, with Python and MATLAB for analysis.</p>
+        <p>I am also a U SPORTS National Championship and Canadian Open qualified backstroker for the Waterloo Warriors. As head coach of my high school swim team, I planned practices and coached swimmers through zone and provincial competitions.</p>
+      </div>
+      <section id="race" aria-label="Varsity swimming highlights">
+        <div class="stage">
+          <div class="race-heading">
+            <h3>Varsity swimming highlights</h3>
+            <span id="counter" aria-hidden="true">01 / 06</span>
+            <button type="button" aria-label="Previous highlight" disabled>←</button>
+            <button type="button" aria-label="Next highlight">→</button>
+          </div>
+          <div class="course">
+            <canvas id="lane" aria-hidden="true"></canvas>
+            <div class="splits" aria-live="polite" aria-atomic="true">
+              <div>
+                <small>Waterloo Warriors</small>
+                <h4>Two pool records</h4>
+                <p>I set the women’s 50-yard and 100-yard backstroke records at the 2026 Battle of Waterloo. Keep scrolling to swim through my highlights.</p>
+              </div>
+              <div hidden>
+                <small>Waterloo Warriors · Short course yards</small>
+                <h4>50 Backstroke Pool Record</h4>
+                <p>I led off Waterloo’s medley relay in 27.04 seconds at the <a href="https://athletics.uwaterloo.ca/news/2026/11/1/swimming-warriors-dominate-battle-of-waterloo-swim-meet.aspx">2026 Battle of Waterloo ↗</a></p>
+              </div>
+              <div hidden>
+                <small>Waterloo Warriors · Short course yards</small>
+                <h4>100 Backstroke Pool Record</h4>
+                <p>My time of 58.82 seconds beat the previous record by one hundredth of a second at the <a href="https://athletics.uwaterloo.ca/news/2026/11/1/swimming-warriors-dominate-battle-of-waterloo-swim-meet.aspx">2026 Battle of Waterloo ↗</a></p>
+              </div>
+              <div hidden>
+                <small>400 m medley relay</small>
+                <h4>400 Medley Relay Club Record</h4>
+                <p>Our relay team swam 4:16.23 in March 2026.<br><a href="https://vpsc.ca/pages/relay-records">Vancouver Pacific Swim Club ↗</a></p>
+              </div>
+              <div hidden>
+                <small>400 m freestyle relay</small>
+                <h4>400 Free Relay Club Record</h4>
+                <p>Our relay team swam 3:56.31 in December 2025.<br><a href="https://vpsc.ca/pages/relay-records">Vancouver Pacific Swim Club ↗</a></p>
+              </div>
+              <div hidden>
+                <small>800 m freestyle relay</small>
+                <h4>800 Free Relay Club Record</h4>
+                <p>Our relay team swam 8:37.97 in December 2025.<br><a href="https://vpsc.ca/pages/relay-records">Vancouver Pacific Swim Club ↗</a></p>
+              </div>
+            </div>
+            <label class="rail">
+              <span>Start</span>
+              <input type="range" min="0" max="1000" value="0" aria-label="Swimmer position and race highlights">
+              <span>Finish</span>
+            </label>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <section id="contact" class="wrap split">
+      <h2>Get in touch</h2>
+      <div>
+        <p>I’m open to internships and research opportunities in biomedical engineering and software development.</p>
+        <a class="email" href="mailto:easaoka@uwaterloo.ca">easaoka@uwaterloo.ca ↗</a>
       </div>
     </section>
   </main>
-
-  <footer>
-    <div class="wrap">Built by hand, hosted on GitHub Pages.</div>
-  </footer>
-
-  <script src="js/script.js"></script>
+  <footer class="wrap"><span>© Ema Asaoka</span><a href="https://github.com/easaoka">GitHub</a><a href="https://ca.linkedin.com/in/emaasaoka">LinkedIn</a><a href="#top">Back to top ↑</a></footer>
 </body>
 </html>

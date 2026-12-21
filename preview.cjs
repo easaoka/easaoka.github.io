@@ -7,7 +7,6 @@ const files = new Map([
   ['/css/style.css', 'text/css'],
   ['/js/script.js', 'text/javascript'],
   ['/swim.html', 'text/html'],
-  ['/race.html', 'text/html'],
   ['/css/race.css', 'text/css'],
   ['/js/race.js', 'text/javascript'],
   ['/css/swim.css', 'text/css'],
