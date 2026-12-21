@@ -5,6 +5,7 @@
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   let W = 0, H = 0, cells = [], bacteria = [], particles = [], colors = {};
+  let baseBacteria = 5, seeded = false, spawnTimer = 240;
   let mouse = { x: -9999, y: -9999 };
   let visible = true;
 
@@ -35,20 +36,23 @@
   // Bacteria in the textbook shapes: plump rods with short flagella, rods covered in fine
   // hairs (pili), round cocci in pairs and short chains, and corkscrew spirilla.
   const kinds = ["rod", "pair", "pili", "chain", "rod", "spiral"];
+  const cycleLength = () => 1500 + Math.random() * 1500; // frames from birth to division, about 25 to 50 s
   function makeBacterium(i) {
     const kind = kinds[i % kinds.length];
     const coccus = kind === "pair" || kind === "chain";
-    const count = kind === "pair" ? 2 : 3 + Math.floor(Math.random() * 3);
-    const radius = 5.5 + Math.random() * 1.5;
-    return {
+    const cycle = cycleLength();
+    const b = {
       kind,
       x: Math.random() * W,
       y: Math.random() * H,
       angle: Math.random() * Math.PI * 2,
-      len: kind === "spiral" ? 28 + Math.random() * 8 : coccus ? count * radius * 1.8 : 17 + Math.random() * 6,
+      len0: kind === "spiral" ? 20 + Math.random() * 6 : 13 + Math.random() * 4, // length at birth
       width: kind === "spiral" ? 3 : 9 + Math.random() * 2,
-      count,
-      radius,
+      count: kind === "pair" ? 2 : 3 + Math.floor(Math.random() * 3),
+      radius: 5.5 + Math.random() * 1.5,
+      cycle,
+      age: Math.random() * cycle,
+      scale: 1,
       speed: 0,
       // Cocci have no flagella, so they only drift and turn slowly.
       cruise: coccus ? 0.08 + Math.random() * 0.06 : kind === "pili" ? 0.2 + Math.random() * 0.15 : 0.4 + Math.random() * 0.3,
@@ -61,6 +65,56 @@
       purple: Math.random() < 0.5, // Gram-positive bacteria stain purple, Gram-negative pink
       depth: 0.6 + Math.random() * 0.4
     };
+    grow(b);
+    return b;
+  }
+
+  // A new bacterium swimming in from a random edge, so the infection never quite clears.
+  function arrive() {
+    const b = makeBacterium(Math.floor(Math.random() * kinds.length));
+    if (Math.random() < 0.5) b.x = Math.random() < 0.5 ? -20 : W + 20;
+    else b.y = Math.random() < 0.5 ? -20 : H + 20;
+    b.angle = Math.atan2(H / 2 - b.y, W / 2 - b.x) + (Math.random() - 0.5);
+    return b;
+  }
+
+  // Binary fission. A rod or spirillum grows to twice its birth length, copies its DNA and
+  // pinches in two at a septum. A coccus splits beside itself: pairs become two pairs, and
+  // chains grow a cell at a time until they snap in half.
+  function grow(b) {
+    b.g = Math.min(1, b.age / b.cycle);
+    if (b.kind === "pair" || b.kind === "chain") {
+      b.split = Math.max(0, (b.g - 0.6) / 0.4);
+      const s = b.radius * 1.8;
+      b.len = (b.kind === "pair" ? 1 + 2 * b.split : b.count - 1 + b.split) * s + 2 * b.radius;
+    } else {
+      b.split = Math.max(0, (b.g - 0.7) / 0.3);
+      b.len = b.len0 * (1 + b.g);
+    }
+  }
+
+  function divide(b) {
+    const cos = Math.cos(b.angle), sin = Math.sin(b.angle), s = b.radius * 1.8;
+    const child = (offset, changes) => {
+      const c = Object.assign({}, b, {
+        x: b.x + cos * offset, y: b.y + sin * offset,
+        age: 0, cycle: cycleLength(), timer: Math.random() * 150
+      }, changes);
+      grow(c);
+      return c;
+    };
+    if (b.kind === "pair") return [child(-s, {}), child(s, { angle: b.angle + Math.PI })];
+    if (b.kind === "chain") {
+      const n = b.count + 1;
+      if (n <= 6) return [child(0, { count: n })];
+      const left = Math.floor(n / 2);
+      return [
+        child(((left - 1) / 2 - (n - 1) / 2) * s, { count: left }),
+        child((left + (n - left - 1) / 2 - (n - 1) / 2) * s, { count: n - left })
+      ];
+    }
+    // The daughters swim off in opposite directions.
+    return [child(-b.len / 4, {}), child(b.len / 4, { angle: b.angle + Math.PI })];
   }
 
   function resize() {
@@ -71,9 +125,10 @@
     const target = Math.round((W * H) / 16000);
     while (cells.length < target) cells.push(makeCell());
     cells.length = target;
-    const microbes = Math.max(5, Math.round((W * H) / 50000));
-    while (bacteria.length < microbes) bacteria.push(makeBacterium(bacteria.length));
-    bacteria.length = microbes;
+    baseBacteria = Math.max(5, Math.round((W * H) / 50000));
+    // Seed the slide once; after that the population is up to division, the cursor and the neutrophils.
+    if (!seeded) for (let i = 0; i < baseBacteria; i++) bacteria.push(makeBacterium(i));
+    seeded = true;
     draw(0);
   }
 
@@ -213,13 +268,14 @@
     ctx.save();
     ctx.translate(b.x, b.y);
     ctx.rotate(b.angle + 0.06 * Math.sin(b.wave * 0.5)); // the body rocks as it swims
+    ctx.scale(b.scale, b.scale);
     ctx.globalAlpha = b.depth;
     ctx.strokeStyle = edge;
     ctx.lineCap = "round";
     ctx.lineWidth = 0.9;
     if (b.kind === "spiral") {
       // Turning the helix looks like a wave running back along the body.
-      const k = (Math.PI * 4) / b.len, amp = 3.5;
+      const k = (Math.PI * 4) / b.len0, amp = 3.5; // the helix gains turns as it grows
       const end = x => amp * Math.sin(k * x + b.wave);
       for (const s of [-1, 1]) {
         for (const tilt of [-0.3, 0.3]) {
@@ -232,18 +288,29 @@
       ctx.stroke();
     } else if (b.kind === "pair" || b.kind === "chain") {
       // Cocci: round cells that stay stuck together after dividing. Chains flex gently.
-      for (let i = 0; i < b.count; i++) {
-        const x = (i - (b.count - 1) / 2) * b.radius * 1.8;
-        const y = b.kind === "chain" ? b.radius * 0.5 * Math.sin(i * 1.2 + b.wave * 0.08) : 0;
-        ctx.beginPath();
-        ctx.arc(x, y, b.radius, 0, Math.PI * 2);
-        ctx.globalAlpha = fillAlpha;
-        ctx.fillStyle = fill;
-        ctx.fill();
-        ctx.globalAlpha = b.depth;
-        ctx.lineWidth = 1;
-        ctx.stroke();
+      // A dividing cell is drawn as two overlapping circles sliding apart; they share one
+      // path, so the overlap fills once and its outlines show as the new wall between them.
+      const s = b.radius * 1.8, w = b.split;
+      let spots;
+      if (b.kind === "pair") {
+        spots = [-0.5 - w, -0.5, 0.5, 0.5 + w].map(i => [i * s, 0]);
+      } else {
+        const mid = (b.count - 1 + w) / 2;
+        const at = i => [(i - mid) * s, b.radius * 0.5 * Math.sin(i * 1.2 + b.wave * 0.08)];
+        spots = Array.from({ length: b.count }, (_, i) => at(i));
+        if (w > 0) spots.push(at(b.count - 1 + w));
       }
+      ctx.beginPath();
+      for (const [x, y] of spots) {
+        ctx.moveTo(x + b.radius, y);
+        ctx.arc(x, y, b.radius, 0, Math.PI * 2);
+      }
+      ctx.globalAlpha = fillAlpha;
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.globalAlpha = b.depth;
+      ctx.lineWidth = 1;
+      ctx.stroke();
     } else {
       // Short flagella or fine pili all around a plump rod. Drawn first, so the body
       // covers their roots. Flagella sweep back while swimming and splay out to tumble.
@@ -264,21 +331,39 @@
           flagellum(x, y, out + back * sweep, b.len * 0.55, 1.4, b.wave + i * 1.7, 0.95);
         }
       }
+      // The cell wall. While dividing, two half-length cells overlap less and less, so a
+      // septum grows inward from the wall and pinches the rod in two.
+      const capsule = (cx, h) => {
+        ctx.moveTo(cx + h - r, -r);
+        ctx.arc(cx + h - r, 0, r, -Math.PI / 2, Math.PI / 2);
+        ctx.arc(cx - h + r, 0, r, Math.PI / 2, Math.PI * 1.5);
+        ctx.closePath();
+      };
       ctx.beginPath();
-      ctx.arc(half - r, 0, r, -Math.PI / 2, Math.PI / 2);
-      ctx.arc(-half + r, 0, r, Math.PI / 2, Math.PI * 1.5);
-      ctx.closePath();
+      if (b.split > 0) {
+        const h = (b.len + 2 * r * (1 - b.split)) / 4;
+        capsule(-half + h, h);
+        capsule(half - h, h);
+      } else {
+        capsule(0, half);
+      }
       ctx.globalAlpha = fillAlpha;
       ctx.fillStyle = fill;
       ctx.fill();
       ctx.globalAlpha = b.depth;
       ctx.lineWidth = 1;
       ctx.stroke();
-      // The nucleoid: bacteria have no nucleus, just a denser tangle of DNA.
+      // The nucleoid: bacteria have no nucleus, just a denser tangle of DNA. Partway through
+      // growth the chromosome is copied and the two copies move toward opposite ends.
+      const apart = Math.min(1, Math.max(0, (b.g - 0.45) / 0.3));
+      const dx = apart * b.len / 4, rx = half * (0.45 - 0.23 * apart);
       ctx.globalAlpha = b.depth * 0.5;
       ctx.fillStyle = edge;
       ctx.beginPath();
-      ctx.ellipse(0, 0, half * 0.45, r * 0.4, 0, 0, Math.PI * 2);
+      for (const x of [-dx, dx]) {
+        ctx.moveTo(x + rx, 0);
+        ctx.ellipse(x, 0, rx, r * 0.4, 0, 0, Math.PI * 2);
+      }
       ctx.fill();
     }
     ctx.restore();
@@ -311,7 +396,15 @@
 
   // Run and tumble: swim straight for a few seconds, stop and spin to a new heading, repeat.
   function updateBacteria() {
+    // Growth slows as the slide gets crowded and stops at twice the starting population
+    // (logistic growth: nutrients run short).
+    const crowding = Math.max(0, 1 - bacteria.length / (baseBacteria * 2));
+    const next = [];
     for (const b of bacteria) {
+      b.age = Math.min(b.cycle, b.age + crowding);
+      grow(b);
+      if (b.age >= b.cycle) next.push(...divide(b));
+      else next.push(b);
       if (--b.timer <= 0) {
         b.tumbling = !b.tumbling;
         b.timer = b.tumbling ? 20 + Math.random() * 25 : 120 + Math.random() * 200;
@@ -333,6 +426,11 @@
       const m = b.len * 1.8;
       if (b.x < -m) b.x = W + m; else if (b.x > W + m) b.x = -m;
       if (b.y < -m) b.y = H + m; else if (b.y > H + m) b.y = -m;
+    }
+    bacteria = next;
+    if (bacteria.length < Math.ceil(baseBacteria / 2) && --spawnTimer <= 0) {
+      bacteria.push(arrive());
+      spawnTimer = 240;
     }
   }
 
