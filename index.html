@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your Name</title>
+  <meta name="description" content="Ema Asaoka ">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    /* Palette borrowed from H&E staining: hematoxylin purple, eosin pink, slide glass. */
+    :root {
+      --slide: #f7f3f8;
+      --ink: #2a1b3d;
+      --muted: #6b5f7a;
+      --rule: #e2d9e8;
+      --hema: #4b3a8c;
+      --eosin: #e46a9b;
+      --eosin-soft: rgba(228, 106, 155, 0.35);
+      --grid: rgba(75, 58, 140, 0.09);
+      --grid-strong: rgba(75, 58, 140, 0.16);
+      --cyto: rgba(228, 106, 155, 0.18);
+      --membrane: rgba(196, 72, 128, 0.35);
+      --nucleus: rgba(75, 58, 140, 0.42);
+      --rbc: rgba(214, 74, 104, 0.32);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --slide: #1a1326;
+        --ink: #efe9f5;
+        --muted: #a99cba;
+        --rule: #33264a;
+        --hema: #b9a9ff;
+        --eosin: #ff8fbd;
+        --eosin-soft: rgba(255, 143, 189, 0.3);
+        --grid: rgba(185, 169, 255, 0.07);
+        --grid-strong: rgba(185, 169, 255, 0.14);
+        --cyto: rgba(255, 143, 189, 0.13);
+        --membrane: rgba(255, 143, 189, 0.32);
+        --nucleus: rgba(185, 169, 255, 0.45);
+        --rbc: rgba(255, 120, 150, 0.28);
+      }
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+    body {
+      margin: 0;
+      background: var(--slide);
+      color: var(--ink);
+      font-family: "Bricolage Grotesque", Georgia, sans-serif;
+      font-optical-sizing: auto;
+      font-size: 1.125rem;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    ::selection { background: var(--eosin-soft); }
+
+    a { color: var(--hema); text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+    a:hover { text-decoration-thickness: 2px; }
+    :focus-visible { outline: 3px solid var(--eosin); outline-offset: 3px; border-radius: 2px; }
+
+    .wrap { max-width: 960px; margin: 0 auto; padding: 0 24px; }
+
+    /* ---------- Hero: cells drifting over a hemocytometer grid ---------- */
+    .hero {
+      position: relative;
+      min-height: min(86vh, 720px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      /* Counting-chamber grid: fine squares, with triple lines every fifth square */
+      background-image:
+        repeating-linear-gradient(to right, var(--grid-strong) 0 1px, transparent 1px 4px, var(--grid-strong) 4px 5px, transparent 5px 8px, var(--grid-strong) 8px 9px, transparent 9px 240px),
+        repeating-linear-gradient(to bottom, var(--grid-strong) 0 1px, transparent 1px 4px, var(--grid-strong) 4px 5px, transparent 5px 8px, var(--grid-strong) 8px 9px, transparent 9px 240px),
+        repeating-linear-gradient(to right, var(--grid) 0 1px, transparent 1px 48px),
+        repeating-linear-gradient(to bottom, var(--grid) 0 1px, transparent 1px 48px);
+      background-position: -4px -4px, -4px -4px, 0 0, 0 0;
+    }
+    #cells { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    .hero > *:not(canvas) { position: relative; pointer-events: none; }
+    .hero a { pointer-events: auto; }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 24px;
+      font-size: 1rem;
+    }
+    .topbar nav { display: flex; gap: 6px; flex-wrap: wrap; }
+    .topbar a, .initials {
+      background: var(--slide);
+      padding: 4px 10px;
+      color: var(--ink);
+      text-decoration: none;
+    }
+    .initials { font-weight: 800; letter-spacing: -0.02em; }
+    .topbar nav a:hover { background: var(--hema); color: var(--slide); }
+
+    .intro { padding-bottom: 48px; }
+    .intro h1 {
+      font-size: clamp(3rem, 10vw, 7rem);
+      font-weight: 800;
+      line-height: 0.95;
+      letter-spacing: -0.045em;
+      margin: 0 0 24px;
+    }
+    .intro h1 span, .intro p span {
+      background: var(--slide);
+      box-decoration-break: clone;
+      -webkit-box-decoration-break: clone;
+      padding: 0 0.12em;
+    }
+    .intro p {
+      font-size: clamp(1.15rem, 2.4vw, 1.45rem);
+      line-height: 1.75;
+      max-width: 36ch;
+      margin: 0 0 24px;
+    }
+    .slide-info {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .slide-info > span { background: var(--slide); padding: 2px 8px; }
+    .scalebar { display: flex; flex-direction: column; align-items: center; gap: 4px; background: var(--slide); padding: 6px 10px; }
+    .scalebar i { display: block; width: 80px; height: 4px; background: var(--ink); }
+
+    /* ---------- Sections ---------- */
+    section { padding: 88px 0 24px; }
+    section h2 {
+      font-size: clamp(2rem, 5vw, 3rem);
+      font-weight: 700;
+      letter-spacing: -0.035em;
+      line-height: 1;
+      margin: 0 0 40px;
+    }
+
+    .work { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--ink); }
+    .work li {
+      display: grid;
+      grid-template-columns: 1fr 230px;
+      gap: 12px 40px;
+      padding: 32px 0;
+      border-bottom: 1px solid var(--rule);
+    }
+    .work h3 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 8px; }
+    .work p { margin: 0; max-width: 58ch; color: var(--muted); }
+    .work p strong { color: var(--ink); font-weight: 500; }
+    .meta { font-size: 0.95rem; }
+    .meta .stack {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin: 6px 0 14px;
+      line-height: 1.7;
+    }
+    .meta a { display: inline-block; margin-right: 14px; font-weight: 500; }
+
+    .trace { display: block; width: 100%; max-width: 520px; height: 44px; margin-top: 18px; }
+    .trace path { fill: none; stroke: var(--eosin); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+
+    .about { display: grid; grid-template-columns: 1.3fr 1fr; gap: 56px; align-items: start; }
+    .about p { margin: 0 0 1em; max-width: 60ch; }
+    .about p:first-child { font-size: 1.4rem; line-height: 1.5; letter-spacing: -0.01em; }
+    dl { margin: 0; }
+    dt { font-weight: 700; margin-top: 18px; }
+    dt:first-child { margin-top: 0; }
+    dd { margin: 2px 0 0; color: var(--muted); }
+
+    .contact { padding-bottom: 96px; }
+    .contact p { margin: 0 0 12px; color: var(--muted); max-width: 48ch; }
+    .email {
+      display: inline-block;
+      font-size: clamp(1.8rem, 6.5vw, 4rem);
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1.1;
+      color: var(--ink);
+      text-decoration: none;
+      background-image: linear-gradient(var(--eosin-soft), var(--eosin-soft));
+      background-size: 100% 0.28em;
+      background-position: 0 88%;
+      background-repeat: no-repeat;
+      transition: background-size 0.25s ease;
+      word-break: break-word;
+    }
+    .email:hover { background-size: 100% 0.9em; }
+    @media (prefers-reduced-motion: reduce) { .email { transition: none; } }
+    .elsewhere { margin-top: 28px; display: flex; gap: 22px; flex-wrap: wrap; }
+
+    footer { border-top: 1px solid var(--rule); padding: 24px 0 40px; font-size: 0.9rem; color: var(--muted); }
+
+    @media (max-width: 720px) {
+      .work li { grid-template-columns: 1fr; }
+      .about { grid-template-columns: 1fr; gap: 32px; }
+      section { padding-top: 64px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="hero" aria-label="Introduction">
+    <canvas id="cells" aria-hidden="true"></canvas>
+
+    <div class="wrap topbar">
+      <span class="initials">EA</span>
+      <nav aria-label="Main">
+        <a href="#work">Work</a>
+        <a href="#about">About</a>
+        <a href="#contact">Contact</a>
+      </nav>
+    </div>
+
+    <div class="wrap intro">
+      <h1><span></span><span></span><br>Ema Asaoka<span></span></h1>
+      <p><span>I build software where biology meets computation: physiological signal processing, medical image analysis, and simulations of living systems.</span></p>
+      <div class="slide-info">
+        <span>Live view, hemocytometer chamber. Move your cursor to nudge the cells.</span>
+        <div class="scalebar" aria-hidden="true"><i></i>50 µm</div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section id="work" class="wrap">
+      <h2>Things I've built</h2>
+      <ul class="work">
+        <li>
+          <div>
+            <h3>Real-time ECG beat detector</h3>
+            <p>A C++ implementation of the Pan–Tompkins QRS detection algorithm, tested against the MIT-BIH Arrhythmia Database. <strong>Replace with your result, e.g. sensitivity and latency per beat.</strong></p>
+            <svg class="trace" viewBox="0 0 520 44" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0 30 H60 l6 -4 l6 4 H92 l4 4 l6 -30 l6 36 l5 -6 H150 l10 -7 l10 7 H230 l6 -4 l6 4 H262 l4 4 l6 -30 l6 36 l5 -6 H320 l10 -7 l10 7 H400 l6 -4 l6 4 H432 l4 4 l6 -30 l6 36 l5 -6 H490 l10 -7 l10 7 H520"/>
+            </svg>
+          </div>
+          <div class="meta">
+            <div class="stack">C++17, Eigen, CMake</div>
+            <a href="https://github.com/yourusername/ecg-detector">Source</a>
+          </div>
+        </li>
+        <li>
+          <div>
+            <h3>Automated cell counter</h3>
+            <p>Counts and measures cells in microscopy images using thresholding and watershed segmentation. Say how its counts compared with counting by hand.</p>
+          </div>
+          <div class="meta">
+            <div class="stack">C++, OpenCV</div>
+            <a href="https://github.com/yourusername/cell-counter">Source</a>
+          </div>
+        </li>
+        <li>
+          <div>
+            <h3>Tumor growth simulation</h3>
+            <p>An agent-based model of cells dividing, competing for oxygen, and dying, with a simple renderer to watch it happen. Mention what parameters you explored.</p>
+          </div>
+          <div class="meta">
+            <div class="stack">C++20, OpenMP, SFML</div>
+            <a href="https://github.com/yourusername/tumor-sim">Source</a>
+            <a href="#">Watch a run</a>
+          </div>
+        </li>
+      </ul>
+    </section>
+
+    <section id="about" class="wrap">
+      <h2>About</h2>
+      <div class="about">
+        <div>
+          <p>I'm a biomedical engineering student (or developer) in Your City, writing C++ for problems that matter to patients.</p>
+          <p>Replace this with something only you would say: the lab you work in, the course that got you hooked, or the device or disease you'd most like to work on.</p>
+        </div>
+        <dl>
+          <dt>Usually writing</dt>
+          <dd>C++17/20, a bit of C for microcontrollers, Python or MATLAB for analysis</dd>
+          <dt>Usually using</dt>
+          <dd>OpenCV, Eigen, ITK, Git, CMake, GDB</dd>
+          <dt>Interested in</dt>
+          <dd>Biosignal processing, medical imaging, computational biology</dd>
+        </dl>
+      </div>
+    </section>
+
+    <section id="contact" class="wrap contact">
+      <h2>Say hello</h2>
+      <p>Open to research positions, internships, and conversations about anything on this page.</p>
+      <a class="email" href="mailto:you@example.com">you@example.com</a>
+      <div class="elsewhere">
+        <a href="https://github.com/yourusername">GitHub</a>
+        <a href="https://linkedin.com/in/yourusername">LinkedIn</a>
+        <a href="resume.pdf">CV (PDF)</a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">Built by hand, hosted on GitHub Pages.</div>
+  </footer>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById("cells");
+      const hero = canvas.parentElement;
+      const ctx = canvas.getContext("2d");
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      let W = 0, H = 0, cells = [], colors = {};
+      let mouse = { x: -9999, y: -9999 };
+      let visible = true;
+
+      function readColors() {
+        const s = getComputedStyle(document.documentElement);
+        for (const k of ["cyto", "membrane", "nucleus", "rbc", "slide"]) {
+          colors[k] = s.getPropertyValue("--" + k).trim();
+        }
+      }
+
+      function makeCell() {
+        const rbc = Math.random() < 0.45;
+        return {
+          x: Math.random() * W,
+          y: Math.random() * H,
+          r: rbc ? 11 + Math.random() * 4 : 20 + Math.random() * 12,
+          vx: (Math.random() - 0.5) * 0.15,
+          vy: (Math.random() - 0.5) * 0.15,
+          rbc,
+          phase: Math.random() * Math.PI * 2,
+          lobes: 2 + Math.floor(Math.random() * 3),
+          nx: (Math.random() - 0.5) * 0.35,
+          ny: (Math.random() - 0.5) * 0.35,
+          depth: 0.55 + Math.random() * 0.45 // further cells look fainter
+        };
+      }
+
+      function resize() {
+        const dpr = window.devicePixelRatio || 1;
+        W = hero.clientWidth; H = hero.clientHeight;
+        canvas.width = W * dpr; canvas.height = H * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const target = Math.round((W * H) / 16000);
+        while (cells.length < target) cells.push(makeCell());
+        cells.length = target;
+        draw(0);
+      }
+
+      // A slightly irregular, slowly breathing outline.
+      function blob(c, scale, t) {
+        const steps = 28;
+        ctx.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const a = (i / steps) * Math.PI * 2;
+          const wobble = 1 + 0.05 * Math.sin(a * c.lobes + c.phase + t * 0.0004);
+          const rr = c.r * scale * wobble;
+          const px = c.x + Math.cos(a) * rr, py = c.y + Math.sin(a) * rr;
+          i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+      }
+
+      function draw(t) {
+        ctx.clearRect(0, 0, W, H);
+        for (const c of cells) {
+          ctx.globalAlpha = c.depth;
+          if (c.rbc) {
+            // Red blood cell: a disc with a paler center.
+            ctx.fillStyle = colors.rbc;
+            ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2); ctx.fill();
+            ctx.globalAlpha = c.depth * 0.55;
+            ctx.fillStyle = colors.slide;
+            ctx.beginPath(); ctx.arc(c.x, c.y, c.r * 0.45, 0, Math.PI * 2); ctx.fill();
+          } else {
+            // Nucleated cell: soft cytoplasm, a thin membrane and an off-center nucleus.
+            blob(c, 1, t);
+            ctx.fillStyle = colors.cyto; ctx.fill();
+            ctx.strokeStyle = colors.membrane; ctx.lineWidth = 1.2; ctx.stroke();
+            ctx.fillStyle = colors.nucleus;
+            ctx.beginPath();
+            ctx.ellipse(c.x + c.nx * c.r, c.y + c.ny * c.r, c.r * 0.38, c.r * 0.32, c.phase, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      function update() {
+        const maxV = 0.22;
+        for (const c of cells) {
+          // Gentle Brownian drift
+          c.vx += (Math.random() - 0.5) * 0.008;
+          c.vy += (Math.random() - 0.5) * 0.008;
+          // Soft push away from the cursor
+          const dx = c.x - mouse.x, dy = c.y - mouse.y;
+          const d2 = dx * dx + dy * dy;
+          if (d2 < 120 * 120 && d2 > 1) {
+            const d = Math.sqrt(d2), f = (1 - d / 120) * 0.04;
+            c.vx += (dx / d) * f; c.vy += (dy / d) * f;
+          }
+          c.vx *= 0.985; c.vy *= 0.985;
+          const sp = Math.hypot(c.vx, c.vy);
+          if (sp > maxV * 3) { c.vx *= (maxV * 3) / sp; c.vy *= (maxV * 3) / sp; }
+          c.x += c.vx * c.depth; c.y += c.vy * c.depth;
+          c.phase += 0.0006;
+          // Wrap around the edges
+          const m = c.r * 1.2;
+          if (c.x < -m) c.x = W + m; else if (c.x > W + m) c.x = -m;
+          if (c.y < -m) c.y = H + m; else if (c.y > H + m) c.y = -m;
+        }
+      }
+
+      function loop(t) {
+        if (visible) { update(); draw(t); }
+        requestAnimationFrame(loop);
+      }
+
+      hero.addEventListener("pointermove", e => {
+        const r = canvas.getBoundingClientRect();
+        mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top;
+      });
+      hero.addEventListener("pointerleave", () => { mouse.x = mouse.y = -9999; });
+
+      new IntersectionObserver(entries => { visible = entries[0].isIntersecting; }).observe(hero);
+      window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { readColors(); draw(0); });
+      window.addEventListener("resize", resize);
+
+      readColors();
+      resize();
+      if (!reduceMotion) requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
