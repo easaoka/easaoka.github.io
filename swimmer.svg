@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 500">
+  <defs>
+    <linearGradient id="skin">
+      <stop stop-color="#be5960"/><stop offset=".3" stop-color="#f38673"/><stop offset=".8" stop-color="#ffb493"/><stop offset="1" stop-color="#ffca9e"/>
+    </linearGradient>
+    <linearGradient id="cap" x2=".9" y2=".5">
+      <stop stop-color="#ff87b0"/><stop offset=".6" stop-color="#ed306b"/><stop offset="1" stop-color="#b9165b"/>
+    </linearGradient>
+    <linearGradient id="suit">
+      <stop stop-color="#131e46"/><stop offset=".57" stop-color="#32295a"/><stop offset="1" stop-color="#252549"/>
+    </linearGradient>
+    <g id="foam" fill="none" stroke="#fff" stroke-linecap="round">
+      <path d="M66 23Q44 48 55 84T35 156M35 122Q7 168 35 239M48 192Q39 215 56 257T51 342M45 361Q24 392 47 466M28 420Q29 451 24 458" stroke-width="4" opacity=".7"/>
+      <path d="M48 32Q36 48 44 61M39 90Q24 140 13 143M18 186Q12 229 38 268M41 272Q60 288 32 358M46 332Q11 393 22 412M40 447L64 489" stroke-width="2"/>
+      <path d="M52 76Q40 116 26 137M27 222Q41 249 38 269M40 319Q35 383 33 410M41 405Q66 461 41 474" stroke-width="13" opacity=".27"/>
+      <path d="M42 50L37 88M21 111L15 159M28 183L49 282M35 312L18 435M46 381L52 485" stroke-width="6" stroke-dasharray="1 13 2 7 1 4 1 26" opacity=".8"/>
+    </g>
+  </defs>
+  <use href="#foam"/>
+  <use href="#foam" transform="translate(202 29) scale(-1 .93)"/>
+  <g fill="url(#skin)">
+    <!-- Extended arm and shoulders -->
+    <path d="M90 144Q84 126 74 104L62 43 63 21 60 6Q56 2 54 10L48 25 47 39Q41 33 41 40L47 52Q45 83 51 101C55 122 48 149 60 164Q77 188 76 212H126Q125 185 143 165Q154 140 123 135L110 126 89 128Z"/>
+    <!-- Flutter kick -->
+    <path d="M67 253Q61 274 71 311L72 336Q64 361 70 389L71 422Q68 436 79 456L91 476Q101 479 98 467L88 428 91 397Q99 366 94 344L99 277Z"/>
+    <path d="M100 266L109 335Q112 357 120 379L126 403Q119 426 131 456Q139 467 144 461L150 417Q138 388 141 353L136 322Q148 275 133 251Z"/>
+    <path d="M74 203H125L134 258H67Z"/>
+  </g>
+  <path fill="#973a59" opacity=".4" d="M103 255L119 325 121 351 130 376 131 401 115 367 107 330ZM91 294L85 343 80 367 74 345Z"/>
+  <path fill="url(#suit)" fill-rule="evenodd" d="M70 133L78 134Q81 158 99 161Q122 157 121 135L130 136Q130 159 120 170L129 205 138 253Q137 266 117 273L101 285 86 275Q63 266 63 254L73 207 82 169Q72 157 70 133ZM100 180C78 178 69 213 100 211S123 179 100 180Z"/>
+  <path stroke="#ff558e" stroke-width="3" fill="none" d="M73 135Q79 167 99 165T127 136M68 250L76 211M133 249L125 214"/>
+  <path fill="#151735" d="M80 118Q74 150 101 154T123 117Z"/>
+  <path fill="url(#cap)" d="M78 116Q79 95 102 96T124 121L120 138Q99 151 81 135Z"/>
+  <path d="M84 112Q87 101 105 101" stroke="#ffb1c6" stroke-width="3" stroke-linecap="round" fill="none"/>
+  <path fill="none" stroke="#fff" stroke-width="2.8" d="M92 126q5-6 9 0t9 0M92 132q5-6 9 0t9 0"/>
+  <!-- Bent arm recovering over the water -->
+  <path fill="url(#skin)" d="M133 138Q151 136 166 157L186 177Q192 184 186 193Q181 199 170 193L135 170Q123 161 133 138Z"/>
+  <path fill="#a54056" d="M147 169L168 189 158 159 141 149Z"/>
+  <path fill="url(#skin)" d="M172 186Q164 170 161 152L150 125 144 109 147 94Q151 91 154 100L159 115 162 111Q166 110 165 118L164 126Q188 158 189 183Q188 195 180 194Z"/>
+  <path fill="none" stroke="#fff3d9" opacity=".7" stroke-width="3" stroke-linecap="round" d="M185 181Q183 161 169 141M55 57L61 89M88 370L83 409M133 299L130 322"/>
+  <path fill="none" stroke="#fff" opacity=".65" stroke-width="5" stroke-linecap="round" d="M50 63Q57 79 42 107M23 184Q31 152 56 144M128 130Q144 132 152 163M65 313Q58 367 82 395T94 486M134 318Q159 374 139 401T154 470"/>
+  <path fill="none" stroke="#e4ffff" stroke-width="9" stroke-linecap="round" stroke-dasharray="1 14 1 8 2 4 1 29" d="M56 29L65 140M34 197L54 240M142 235L159 340M47 378L89 463M162 359L121 479" opacity=".8"/>
+</svg>
