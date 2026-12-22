@@ -6,7 +6,7 @@
 
   let W = 0, H = 0, cells = [], bacteria = [], particles = [], colors = {};
   let baseBacteria = 5, seeded = false, spawnTimer = 240, neutrophils = [];
-  let viruses = [], episode = null, nextEvent = "infection", pause = 90;
+  let viruses = [], episode = null, losses = 0, pause = 90;
   let mouse = { x: -9999, y: -9999 };
   let visible = true;
 
@@ -129,7 +129,7 @@
     W = width; H = height;
     canvas.width = W * dpr; canvas.height = H * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const target = Math.max(3, Math.round((W * H) / 16000)) - (nextEvent === "mitosis" ? 1 : 0);
+    const target = Math.max(5, Math.round((W * H) / 16000)) - losses;
     if (!seeded) {
       for (const side of [-1, 1]) cells.push({ ...makeCell(false), ...focusPoint(side), r: 29 });
     }
@@ -204,12 +204,29 @@
     for (const b of bacteria) drawBacterium(b);
     drawParticles();
     for (const v of viruses) drawVirus(v);
-    if (episode) drawEpisode(t);
+    if (episode) {
+      ctx.globalAlpha = 1;
+      if (episode.kind === "mitosis") drawMitosis(episode.cell, episode.age / 60);
+      else {
+        drawCell(episode.cell, t, episode.tint);
+        if (episode.incoming) drawVirus(episode.incoming);
+        if (episode.copies) for (const v of episode.copies) if (v.scale) drawVirus(v);
+      }
+    }
     ctx.globalAlpha = 1;
   }
 
-  // The bacterium under a point, if any, with some slack so the small ones are easy to hit.
-  function bacteriumAt(x, y) {
+  // Give small particles some slack and prefer the nearest virus over bacteria behind it.
+  function microbeAt(x, y) {
+    let virus = null, radius = 14;
+    const check = v => {
+      const d = Math.hypot(v.x - x, v.y - y);
+      if (v.scale > 0.1 && d < radius) { radius = d; virus = v; }
+    };
+    for (const v of viruses) check(v);
+    if (episode?.incoming) check(episode.incoming);
+    if (episode?.copies) episode.copies.forEach(check);
+    if (virus) return virus;
     let hit = null, best = 10;
     for (const b of bacteria) {
       const dx = x - b.x, dy = y - b.y;
@@ -415,13 +432,45 @@
     return { x: W * (0.72 + side * 0.085), y: H * (0.49 + side * 0.14) };
   }
 
-  // Alternate lysis and division so the population stays stable.
+  // After a short grace period, drift toward a nearby membrane. Neutrophils can
+  // still intercept the particle right up to contact. Keep one cell for recovery.
+  function trySpread(v) {
+    if (episode || losses >= 3) return;
+    let host = null, gap = 20, count = 0;
+    for (const c of cells) {
+      if (c.rbc) continue;
+      count++;
+      if (c.x < 34 || c.x > W - 34 || c.y < 34 || c.y > H - 34) continue;
+      const distance = Math.hypot(v.x - c.x, v.y - c.y) - c.r - 7;
+      if (distance < gap) { host = c; gap = distance; }
+    }
+    if (!host || count < 2) return;
+    const angle = Math.atan2(v.y - host.y, v.x - host.x);
+    // Keep particles on the outside of the membrane during the 2.5-second grace period.
+    if (gap < 0) {
+      v.x -= Math.cos(angle) * gap;
+      v.y -= Math.sin(angle) * gap;
+    }
+    if (v.age < 150) return;
+    if (gap > 0.7) {
+      v.x -= Math.cos(angle) * 0.7;
+      v.y -= Math.sin(angle) * 0.7;
+      return;
+    }
+    viruses.splice(viruses.indexOf(v), 1);
+    episode = { kind: "infection", cell: host, age: 0, r: host.r, contactAngle: angle, incoming: v };
+  }
+
+  // Replace each lost host through mitosis once the slide is clear.
   function updateEpisodes() {
-    for (const v of viruses) {
+    for (let i = viruses.length - 1; i >= 0; i--) {
+      const v = viruses[i];
+      v.age++;
       v.angle += 0.013;
       v.x = Math.max(32, Math.min(W - 32, v.x + v.vx));
       v.y = Math.max(32, Math.min(H - 32, v.y + v.vy));
       v.vx *= 0.966; v.vy *= 0.966;
+      trySpread(v);
     }
     if (!episode) {
       if (--pause > 0 || viruses.length) return;
@@ -429,39 +478,69 @@
       const p = focusPoint(side);
       const distance = c => Math.hypot(c.x - p.x, c.y - p.y);
       const cell = cells.filter(c => !c.rbc).sort((a, b) => distance(a) - distance(b))[0];
-      episode = { cell, side, age: 0, r: cell.r };
+      episode = { kind: losses ? "mitosis" : "infection", cell, side, age: 0, r: cell.r };
     }
-    const e = episode, c = e.cell, p = focusPoint(e.side);
-    c.x += (p.x - c.x) * 0.045;
-    c.y += (p.y - c.y) * 0.045;
+    const e = episode, c = e.cell;
+    if (e.contactAngle === undefined) {
+      const p = focusPoint(e.side);
+      c.x += (p.x - c.x) * 0.045;
+      c.y += (p.y - c.y) * 0.045;
+    }
     const age = ++e.age / 60;
     c.r = e.r + (34 - e.r) * smooth(age / 1.6);
-    if (nextEvent === "infection" && age >= 8) {
+    if (e.kind === "infection") {
+      // A local transmission starts at attachment, skipping the initial approach.
+      const infectionAge = age + (e.contactAngle === undefined ? 0 : 1.9);
+      updateInfection(e, infectionAge);
+      if (infectionAge < 8) return;
       burst({ x: c.x, y: c.y, len: c.r * 2, purple: true });
       cells.splice(cells.indexOf(c), 1);
-      viruses = viralCopies(c);
-      nextEvent = "mitosis";
-    } else if (nextEvent === "mitosis" && age >= 11) {
+      viruses.push(...e.copies);
+      losses++;
+    } else if (e.kind === "mitosis" && age >= 11) {
       const daughters = [-1, 1].map(side => ({
         ...makeCell(false), x: c.x + side * 24, y: c.y, r: 24,
         vx: side * 0.32, nx: 0, ny: 0, depth: 1
       }));
       cells.splice(cells.indexOf(c), 1, ...daughters);
-      nextEvent = "infection";
+      losses--;
     } else return;
     episode = null;
     pause = 210 + Math.random() * 150;
   }
 
-  function viralCopies(c) {
-    return Array.from({ length: 5 }, (_, i) => {
+  function updateInfection(e, age) {
+    const c = e.cell;
+    e.tint = smooth((age - 3) / 1.7);
+    if (age < 3.6) {
+      const entry = smooth((age - 2.7) / 0.9);
+      const approach = 1 - smooth(age / 1.9);
+      const d = c.r + 7 + 83 * approach - entry * 24;
+      const fromLeft = e.side > 0 || (window.innerWidth > 540 && window.innerWidth <= 700);
+      const a = e.contactAngle ?? ((fromLeft ? Math.PI : 0) + 0.16 * Math.sin(age * 3) * approach);
+      const v = e.incoming ??= { kind: "virus", purple: true, len: 15, angle: 0 };
+      v.x = c.x + Math.cos(a) * d;
+      v.y = c.y + Math.sin(a) * d;
+      v.angle += 0.016;
+      v.scale = (e.contactAngle === undefined ? 1.18 : 1) * (1 - entry);
+      v.depth = smooth(age / 0.5);
+      return;
+    }
+    e.incoming = null;
+    // Each copy keeps its identity from assembly to release, including when clicked.
+    e.copies ??= Array.from({ length: 5 }, (_, i) => {
       const angle = i * Math.PI * 2 / 5 + c.phase;
-      const dx = Math.cos(angle), dy = Math.sin(angle);
       return {
-        kind: "virus", x: c.x + dx * 21, y: c.y + dy * 21, angle,
-        vx: dx * 2.25, vy: dy * 1.75, len: 15, width: 15, wave: 0, scale: 1, depth: 1
+        kind: "virus", purple: true, angle, age: 0, delay: i * 0.49,
+        vx: Math.cos(angle) * 2.25, vy: Math.sin(angle) * 1.75,
+        len: 15, width: 15, wave: 0, depth: 1
       };
     });
+    for (const v of e.copies) {
+      v.x = c.x + Math.cos(v.angle) * 21;
+      v.y = c.y + Math.sin(v.angle) * 21;
+      v.scale = smooth((age - 4.6 - v.delay) / 0.85);
+    }
   }
 
   function drawVirus(v) {
@@ -482,42 +561,6 @@
     ctx.fillStyle = "#7240ad";
     ctx.beginPath(); ctx.arc(0, 0, 2, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
-  }
-
-  function drawEpisode(t) {
-    const c = episode.cell, age = episode.age / 60;
-    ctx.save();
-    ctx.globalAlpha = 1;
-    const label = nextEvent === "infection" ? drawInfection(c, age, t) : drawMitosis(c, age);
-    ctx.font = 'bold 12px "Space Mono", monospace';
-    ctx.textAlign = "center";
-    ctx.globalAlpha = smooth(age / 0.55);
-    ctx.strokeStyle = colors.slide;
-    ctx.lineWidth = 4;
-    ctx.lineJoin = "round";
-    ctx.strokeText(label, c.x, c.y + 54);
-    ctx.fillStyle = "#654875";
-    ctx.fillText(label, c.x, c.y + 54);
-    ctx.restore();
-  }
-
-  function drawInfection(c, age, t) {
-    drawCell(c, t, smooth((age - 3) / 1.7));
-    if (age < 3.6) {
-      const entry = smooth((age - 2.7) / 0.9);
-      const approach = 1 - smooth(age / 1.9);
-      const d = c.r + 7 + 83 * approach - entry * 24;
-      const fromLeft = episode.side > 0 || (window.innerWidth > 540 && window.innerWidth <= 700);
-      const a = (fromLeft ? Math.PI : 0) + 0.16 * Math.sin(age * 3) * approach;
-      drawVirus({ x: c.x + Math.cos(a) * d, y: c.y + Math.sin(a) * d,
-        angle: age, scale: 1.18 * (1 - entry), depth: smooth(age / 0.5) });
-      return age < 1.9 ? "Virus" : age < 2.7 ? "Attachment" : "Entry";
-    }
-    viralCopies(c).forEach((v, i) => {
-      v.scale = smooth((age - 4.6 - i * 0.49) / 0.85);
-      if (v.scale) drawVirus(v);
-    });
-    return age < 5 ? "Infected" : "Viral assembly";
   }
 
   function drawMitosis(c, age) {
@@ -570,8 +613,6 @@
       }
     }
     ctx.restore();
-    return age < 2.2 ? "Prophase" : age < 4.5 ? "Metaphase" : age < 6.6 ? "Anaphase" :
-      age < 8.5 ? "Telophase" : "Cytokinesis";
   }
 
   // Neutrophils engulf bacteria and released virus particles.
@@ -887,14 +928,21 @@
   hero.addEventListener("pointermove", e => {
     const r = canvas.getBoundingClientRect();
     mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top;
-    canvas.style.cursor = bacteriumAt(mouse.x, mouse.y) ? "pointer" : "";
+    canvas.style.cursor = microbeAt(mouse.x, mouse.y) ? "pointer" : "";
   });
-  // Click or tap a bacterium to burst it.
+  // Intercepting the incoming particle saves the host. Later clicks remove single copies.
   canvas.addEventListener("click", e => {
     const r = canvas.getBoundingClientRect();
-    const b = bacteriumAt(e.clientX - r.left, e.clientY - r.top);
+    const b = microbeAt(e.clientX - r.left, e.clientY - r.top);
     if (!b) return;
-    bacteria.splice(bacteria.indexOf(b), 1);
+    if (b === episode?.incoming) {
+      episode.cell.r = episode.r;
+      episode = null;
+      pause = 240;
+    } else {
+      const group = b.kind !== "virus" ? bacteria : viruses.includes(b) ? viruses : episode.copies;
+      group.splice(group.indexOf(b), 1);
+    }
     canvas.style.cursor = "";
     if (reduceMotion) draw(0); else burst(b);
   });
