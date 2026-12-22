@@ -78,6 +78,7 @@ article { display: flex; flex-direction: column; }
 .garden { background: #e3eed9; }
 .grip { background: #ece4f7; }
 .pcb { background: #e5edf8; }
+.meals { background: #fcf1c9; }
 article p { font-size: 16px; margin-top: 12px; }
 small { margin-top: auto; font-size: 14px; font-weight: 600; color: #605271; }
 

@@ -90,7 +90,10 @@
 @container (max-width: 445px) {
   #counter { display: none; }
 }
-/* Four projects sit in a two-by-two grid on wide screens. */
+article p a { text-decoration: underline; text-underline-offset: .16em; }
+/* Projects sit two to a row on wide screens. The fifth fills the last row, with its picture beside the text. */
 @media (min-width: 941px) {
   .projects { grid-template-columns: repeat(2, 1fr); }
+  .projects article:last-child { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; grid-template-rows: auto auto 1fr; }
+  .projects article:last-child .figure { grid-row: 1 / 4; margin: 0; }
 }
