@@ -6,6 +6,7 @@
 
   let W = 0, H = 0, cells = [], bacteria = [], particles = [], colors = {};
   let baseBacteria = 5, seeded = false, spawnTimer = 240, neutrophils = [];
+  let viruses = [], episode = null, nextEvent = "infection", pause = 90;
   let mouse = { x: -9999, y: -9999 };
   let visible = true;
 
@@ -16,8 +17,7 @@
     }
   }
 
-  function makeCell() {
-    const rbc = Math.random() < 0.45;
+  function makeCell(rbc = Math.random() < 0.45) {
     return {
       x: Math.random() * W,
       y: Math.random() * H,
@@ -119,12 +119,27 @@
 
   function resize() {
     const dpr = window.devicePixelRatio || 1;
-    W = hero.clientWidth; H = hero.clientHeight;
+    const width = hero.clientWidth, height = hero.clientHeight;
+    if (W && H && (width !== W || height !== H)) {
+      for (const c of [...cells, ...viruses]) {
+        c.x *= width / W;
+        c.y *= height / H;
+      }
+    }
+    W = width; H = height;
     canvas.width = W * dpr; canvas.height = H * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const target = Math.round((W * H) / 16000);
+    const target = Math.max(3, Math.round((W * H) / 16000)) - (nextEvent === "mitosis" ? 1 : 0);
+    if (!seeded) {
+      for (const side of [-1, 1]) cells.push({ ...makeCell(false), ...focusPoint(side), r: 29 });
+    }
+    if (episode) {
+      const i = cells.indexOf(episode.cell);
+      [cells[0], cells[i]] = [cells[i], cells[0]];
+    }
     while (cells.length < target) cells.push(makeCell());
     cells.length = target;
+    while (cells.filter(c => !c.rbc).length < 2) cells[cells.findIndex(c => c.rbc)] = makeCell(false);
     baseBacteria = Math.max(5, Math.round((W * H) / 50000));
     // Seed the slide once; after that the population is up to division, the cursor and the neutrophils.
     if (!seeded) for (let i = 0; i < baseBacteria; i++) bacteria.push(makeBacterium(i));
@@ -153,9 +168,26 @@
     ctx.closePath();
   }
 
+  function drawCell(c, t, infected = 0) {
+    blob(c, 1, t);
+    ctx.fillStyle = colors.cyto; ctx.fill();
+    ctx.strokeStyle = colors.membrane; ctx.lineWidth = 1.2; ctx.stroke();
+    if (infected) {
+      ctx.globalAlpha = infected;
+      ctx.fillStyle = "rgba(126, 63, 221, 0.43)"; ctx.fill();
+      ctx.strokeStyle = "#9762cb"; ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+    ctx.fillStyle = colors.nucleus;
+    ctx.beginPath();
+    ctx.ellipse(c.x + c.nx * c.r, c.y + c.ny * c.r, c.r * 0.38, c.r * 0.32, c.phase, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   function draw(t) {
     ctx.clearRect(0, 0, W, H);
     for (const c of cells) {
+      if (c === episode?.cell) continue;
       ctx.globalAlpha = c.depth;
       if (c.rbc) {
         // Red blood cell: a disc with a paler center.
@@ -165,19 +197,14 @@
         ctx.fillStyle = colors.slide;
         ctx.beginPath(); ctx.arc(c.x, c.y, c.r * 0.45, 0, Math.PI * 2); ctx.fill();
       } else {
-        // Nucleated cell: soft cytoplasm, a thin membrane and an off-center nucleus.
-        blob(c, 1, t);
-        ctx.fillStyle = colors.cyto; ctx.fill();
-        ctx.strokeStyle = colors.membrane; ctx.lineWidth = 1.2; ctx.stroke();
-        ctx.fillStyle = colors.nucleus;
-        ctx.beginPath();
-        ctx.ellipse(c.x + c.nx * c.r, c.y + c.ny * c.r, c.r * 0.38, c.r * 0.32, c.phase, 0, Math.PI * 2);
-        ctx.fill();
+        drawCell(c, t);
       }
     }
     for (const n of neutrophils) drawNeutrophil(n);
     for (const b of bacteria) drawBacterium(b);
     drawParticles();
+    for (const v of viruses) drawVirus(v);
+    if (episode) drawEpisode(t);
     ctx.globalAlpha = 1;
   }
 
@@ -381,7 +408,173 @@
   const smooth = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
   const sigmoid = x => 1 / (1 + Math.exp(-x));
 
-  // Neutrophils: the white blood cells that reach an infection first and eat bacteria.
+  // Keep the active cell in the clear part of the microscope, away from the intro text.
+  function focusPoint(side) {
+    if (window.innerWidth <= 540) return { x: W * (0.5 + side * 0.17), y: H - 79 };
+    if (window.innerWidth <= 700) return { x: W - 79, y: H * (0.57 + side * 0.14) };
+    return { x: W * (0.72 + side * 0.085), y: H * (0.49 + side * 0.14) };
+  }
+
+  // Alternate lysis and division so the population stays stable.
+  function updateEpisodes() {
+    for (const v of viruses) {
+      v.angle += 0.013;
+      v.x = Math.max(32, Math.min(W - 32, v.x + v.vx));
+      v.y = Math.max(32, Math.min(H - 32, v.y + v.vy));
+      v.vx *= 0.966; v.vy *= 0.966;
+    }
+    if (!episode) {
+      if (--pause > 0 || viruses.length) return;
+      const side = Math.random() * 2 - 1;
+      const p = focusPoint(side);
+      const distance = c => Math.hypot(c.x - p.x, c.y - p.y);
+      const cell = cells.filter(c => !c.rbc).sort((a, b) => distance(a) - distance(b))[0];
+      episode = { cell, side, age: 0, r: cell.r };
+    }
+    const e = episode, c = e.cell, p = focusPoint(e.side);
+    c.x += (p.x - c.x) * 0.045;
+    c.y += (p.y - c.y) * 0.045;
+    const age = ++e.age / 60;
+    c.r = e.r + (34 - e.r) * smooth(age / 1.6);
+    if (nextEvent === "infection" && age >= 8) {
+      burst({ x: c.x, y: c.y, len: c.r * 2, purple: true });
+      cells.splice(cells.indexOf(c), 1);
+      viruses = viralCopies(c);
+      nextEvent = "mitosis";
+    } else if (nextEvent === "mitosis" && age >= 11) {
+      const daughters = [-1, 1].map(side => ({
+        ...makeCell(false), x: c.x + side * 24, y: c.y, r: 24,
+        vx: side * 0.32, nx: 0, ny: 0, depth: 1
+      }));
+      cells.splice(cells.indexOf(c), 1, ...daughters);
+      nextEvent = "infection";
+    } else return;
+    episode = null;
+    pause = 210 + Math.random() * 150;
+  }
+
+  function viralCopies(c) {
+    return Array.from({ length: 5 }, (_, i) => {
+      const angle = i * Math.PI * 2 / 5 + c.phase;
+      const dx = Math.cos(angle), dy = Math.sin(angle);
+      return {
+        kind: "virus", x: c.x + dx * 21, y: c.y + dy * 21, angle,
+        vx: dx * 2.25, vy: dy * 1.75, len: 15, width: 15, wave: 0, scale: 1, depth: 1
+      };
+    });
+  }
+
+  function drawVirus(v) {
+    ctx.save();
+    ctx.translate(v.x, v.y);
+    ctx.rotate(v.angle);
+    ctx.scale(v.scale, v.scale);
+    ctx.globalAlpha = v.depth;
+    ctx.strokeStyle = ctx.fillStyle = "#7240ad";
+    ctx.lineWidth = 1.25;
+    for (let i = 0; i < 8; i++) {
+      ctx.rotate(Math.PI / 4);
+      ctx.beginPath(); ctx.moveTo(4, 0); ctx.lineTo(7, 0); ctx.stroke();
+      ctx.beginPath(); ctx.arc(7, 0, 1.15, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = "#c1a1ef";
+    ctx.beginPath(); ctx.arc(0, 0, 4.7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#7240ad";
+    ctx.beginPath(); ctx.arc(0, 0, 2, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawEpisode(t) {
+    const c = episode.cell, age = episode.age / 60;
+    ctx.save();
+    ctx.globalAlpha = 1;
+    const label = nextEvent === "infection" ? drawInfection(c, age, t) : drawMitosis(c, age);
+    ctx.font = 'bold 12px "Space Mono", monospace';
+    ctx.textAlign = "center";
+    ctx.globalAlpha = smooth(age / 0.55);
+    ctx.strokeStyle = colors.slide;
+    ctx.lineWidth = 4;
+    ctx.lineJoin = "round";
+    ctx.strokeText(label, c.x, c.y + 54);
+    ctx.fillStyle = "#654875";
+    ctx.fillText(label, c.x, c.y + 54);
+    ctx.restore();
+  }
+
+  function drawInfection(c, age, t) {
+    drawCell(c, t, smooth((age - 3) / 1.7));
+    if (age < 3.6) {
+      const entry = smooth((age - 2.7) / 0.9);
+      const approach = 1 - smooth(age / 1.9);
+      const d = c.r + 7 + 83 * approach - entry * 24;
+      const fromLeft = episode.side > 0 || (window.innerWidth > 540 && window.innerWidth <= 700);
+      const a = (fromLeft ? Math.PI : 0) + 0.16 * Math.sin(age * 3) * approach;
+      drawVirus({ x: c.x + Math.cos(a) * d, y: c.y + Math.sin(a) * d,
+        angle: age, scale: 1.18 * (1 - entry), depth: smooth(age / 0.5) });
+      return age < 1.9 ? "Virus" : age < 2.7 ? "Attachment" : "Entry";
+    }
+    viralCopies(c).forEach((v, i) => {
+      v.scale = smooth((age - 4.6 - i * 0.49) / 0.85);
+      if (v.scale) drawVirus(v);
+    });
+    return age < 5 ? "Infected" : "Viral assembly";
+  }
+
+  function drawMitosis(c, age) {
+    const align = smooth((age - 2.2) / 1.4);
+    const separate = smooth((age - 4.5) / 2);
+    const reform = smooth((age - 6.6) / 1.6);
+    const pinch = smooth((age - 8) / 3);
+    const stretch = 0.4 * separate + 0.6 * pinch;
+    const r = c.r - 10 * stretch, offset = 24 * stretch;
+    const neck = r * (1 - pinch), k = 0.552 * r;
+    ctx.save();
+    ctx.translate(c.x, c.y);
+    // One continuous membrane. The waist closes as the two ends round into daughters.
+    ctx.beginPath();
+    ctx.moveTo(0, -neck);
+    for (const s of [1, -1]) {
+      ctx.bezierCurveTo(0, -s * (neck + k * pinch), s * offset * (1 - 0.55 * pinch), -s * r, s * offset, -s * r);
+      ctx.bezierCurveTo(s * (offset + k), -s * r, s * (offset + r), -s * k, s * (offset + r), 0);
+      ctx.bezierCurveTo(s * (offset + r), s * k, s * (offset + k), s * r, s * offset, s * r);
+      ctx.bezierCurveTo(s * offset * (1 - 0.55 * pinch), s * r, 0, s * (neck + k * pinch), 0, s * neck);
+    }
+    ctx.closePath();
+    ctx.fillStyle = colors.cyto; ctx.fill();
+    ctx.strokeStyle = colors.membrane; ctx.lineWidth = 1.3; ctx.stroke();
+    ctx.fillStyle = colors.nucleus;
+    ctx.globalAlpha = 1 - smooth((age - 0.6) / 1.55);
+    ctx.beginPath();
+    ctx.ellipse(c.nx * r, c.ny * r, r * 0.38, r * 0.32, c.phase, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.lineCap = ctx.lineJoin = "round";
+    for (const s of [-1, 1]) {
+      const pole = s * (r + offset - 6);
+      const center = s * (17 + 7 * pinch);
+      ctx.globalAlpha = reform;
+      ctx.beginPath(); ctx.ellipse(center, 0, 9, 8, 0, 0, Math.PI * 2); ctx.fill();
+      for (let i = -1; i <= 1; i++) {
+        // Each pair of sister chromatids forms an X, then moves apart as two Vs.
+        const x = (i === 0 ? -9 : 7) * (1 - align) + center * separate;
+        const y = i * (9 + 3 * align - 8 * reform);
+        ctx.globalAlpha = align * (1 - reform);
+        ctx.strokeStyle = "#b693c3"; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(pole, 0); ctx.lineTo(x, y); ctx.stroke();
+        ctx.globalAlpha = smooth((age - 0.4) / 1.1) * (1 - reform);
+        ctx.strokeStyle = s < 0 ? "#7c4da3" : "#b5407b"; ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(x - s * 3.3, y - 4);
+        ctx.lineTo(x, y);
+        ctx.lineTo(x + s * 3.3 * (1 - 2 * smooth(separate * 4)), y + 4);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+    return age < 2.2 ? "Prophase" : age < 4.5 ? "Metaphase" : age < 6.6 ? "Anaphase" :
+      age < 8.5 ? "Telophase" : "Cytokinesis";
+  }
+
+  // Neutrophils engulf bacteria and released virus particles.
   function makeNeutrophil() {
     const r = 20 + Math.random() * 4;
     return {
@@ -406,14 +599,16 @@
       n.step += 0.045;
       if (n.meal) digest(n);
       const busy = n.meal && n.meal.stage < 2; // holds still while swallowing
-      if (!n.meal && --n.rest <= 0) {
-        if (n.target && !bacteria.includes(n.target)) { n.target = null; n.look = 0; }
+      const prey = viruses.length ? viruses : bacteria;
+      if (!n.meal && (viruses.length || --n.rest <= 0)) {
+        if (n.target && !prey.includes(n.target)) { n.target = null; n.look = 0; }
         if (--n.look <= 0) {
           n.look = 20;
-          let best = 320;
+          let best = viruses.length ? Infinity : 320;
           n.target = null;
-          for (const b of bacteria) {
+          for (const b of prey) {
             if (b.x < 0 || b.x > W || b.y < 0 || b.y > H) continue;
+            if (b.kind === "virus" && neutrophils.some(other => other.target === b)) continue;
             const d = Math.hypot(b.x - n.x, b.y - n.y);
             if (d < best) { best = d; n.target = b; }
           }
@@ -426,10 +621,13 @@
       else if (n.x < n.r * 2 || n.x > W - n.r * 2 || n.y < n.r * 2 || n.y > H - n.r * 2) {
         turn = wrapAngle(Math.atan2(H / 2 - n.y, W / 2 - n.x) - n.heading);
       }
-      if (!busy) n.heading += Math.max(-0.03, Math.min(0.03, turn));
+      const chasing = n.target?.kind === "virus";
+      const turnRate = chasing ? 0.12 : 0.03;
+      if (!busy) n.heading += Math.max(-turnRate, Math.min(turnRate, turn));
       n.pol += ((n.target ? 1 : busy ? 0.2 : 0.35) - n.pol) * 0.02;
       // The body surges forward while the leading edge settles, and pauses while it reaches out.
-      const speed = busy ? 0 : 0.5 * n.pol * (0.35 + Math.max(0, -Math.cos(n.step)));
+      const speed = busy ? 0 : chasing ? Math.max(1.6, Math.hypot(n.target.x - n.x, n.target.y - n.y) / 95)
+        : 0.5 * n.pol * (0.35 + Math.max(0, -Math.cos(n.step)));
       n.x = Math.min(W - n.r, Math.max(n.r, n.x + Math.cos(n.heading) * speed));
       n.y = Math.min(H - n.r, Math.max(n.r, n.y + Math.sin(n.heading) * speed));
       if (n.target) {
@@ -448,7 +646,8 @@
   }
 
   function engulf(n, b) {
-    bacteria.splice(bacteria.indexOf(b), 1);
+    const prey = b.kind === "virus" ? viruses : bacteria;
+    prey.splice(prey.indexOf(b), 1);
     n.target = null;
     const a = wrapAngle(Math.atan2(b.y - n.y, b.x - n.x) - n.heading);
     const thick = b.kind === "pair" || b.kind === "chain" ? b.radius : b.kind === "spiral" ? 4 : b.width / 2;
@@ -463,7 +662,7 @@
 
   function digest(n) {
     const m = n.meal, b = m.b;
-    m.t++;
+    m.t += b.kind === "virus" || viruses.length ? 4 : 1;
     if (m.stage === 0) {
       // The phagocytic cup: pseudopods reach around both sides of the bacterium, which is
       // turned to lie flat against the cell, and close over it.
@@ -588,7 +787,8 @@
         ctx.stroke();
         if (m.stage === 2 || m.t > 30) ctx.clip();
       }
-      drawBacterium(m.b);
+      if (m.b.kind === "virus") drawVirus(m.b);
+      else drawBacterium(m.b);
     }
     ctx.restore();
   }
@@ -596,9 +796,20 @@
   function update() {
     const maxV = 0.22;
     for (const c of cells) {
+      if (c === episode?.cell) continue;
       // Gentle Brownian drift
       c.vx += (Math.random() - 0.5) * 0.008;
       c.vy += (Math.random() - 0.5) * 0.008;
+      // Give the changing membrane room to expand.
+      if (episode) {
+        const dx = c.x - episode.cell.x, dy = c.y - episode.cell.y;
+        const distance = Math.hypot(dx, dy) || 1;
+        const gap = c.r + 52 - distance;
+        if (gap > 0) {
+          c.x += dx / distance * gap * 0.04;
+          c.y += dy / distance * gap * 0.04;
+        }
+      }
       // Soft push away from the cursor
       const dx = c.x - mouse.x, dy = c.y - mouse.y;
       const d2 = dx * dx + dy * dy;
@@ -658,8 +869,18 @@
     }
   }
 
+  // Keep the phases and the existing frame-based movement at the same pace on fast displays.
+  let previous = 0, elapsed = 0;
   function loop(t) {
-    if (visible) { update(); updateBacteria(); updateNeutrophils(); updateParticles(); draw(t); }
+    if (visible) {
+      elapsed += Math.min(100, t - previous);
+      while (elapsed >= 1000 / 60) {
+        update(); updateBacteria(); updateEpisodes(); updateNeutrophils(); updateParticles();
+        elapsed -= 1000 / 60;
+      }
+      draw(t);
+    }
+    previous = t;
     requestAnimationFrame(loop);
   }
 

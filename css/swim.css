@@ -163,9 +163,12 @@ footer { padding-block: 26px 38px; color: var(--muted); }
   h3 { font-size: 23px; }
   footer { font-size: 13px; gap: 14px; flex-wrap: wrap; }
 }
+@media (max-width: 540px) {
+  .intro .wrap { padding-bottom: 148px; }
+  .field { mask-image: linear-gradient(#000, #0004 20%, #0002 44%, #0002 calc(100% - 155px), #000 calc(100% - 125px)); }
+}
 @media (max-width: 410px) {
   .links { gap: 14px; }
   .links .button { padding: 12px 14px; }
-  .field { mask-image: linear-gradient(#000, #0004 20%, #0002 44%, #0003 70%, #000); }
 }
 @media (prefers-reduced-motion: reduce) { :root { scroll-behavior: auto; } }
