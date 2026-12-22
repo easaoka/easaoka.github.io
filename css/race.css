@@ -90,7 +90,7 @@
 @container (max-width: 445px) {
   #counter { display: none; }
 }
-article p a { text-decoration: underline; text-underline-offset: .16em; }
+article p a { font-weight: 600; text-decoration: underline; text-underline-offset: .16em; }
 /* Projects sit two to a row on wide screens. The fifth fills the last row, with its picture beside the text. */
 @media (min-width: 941px) {
   .projects { grid-template-columns: repeat(2, 1fr); }
